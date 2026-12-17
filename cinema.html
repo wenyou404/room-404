@@ -10,8 +10,10 @@ nav span{color:var(--dim);font-size:13px;margin-left:auto}
 #meta{max-width:62%}#tags{max-width:62%}#stats{line-height:1.9}#score{color:var(--gold)}
 @media(max-width:710px){nav span{width:100%;margin:4px 0}nav{margin-bottom:10px}#meta,#tags{max-width:100%}.filters select{flex:1 1 40%;min-width:0}.filters{padding:16px}#count{margin-left:auto}header{padding-bottom:12px}}
 
-@media(max-width:490px){header{gap:4px}header strong{font-size:18px}#manage{padding:7px}} </style>
-<main><header><a class="plain" href="./index.html" style="font-size:14px">← Room 404</a><strong>☾ 夜场 <small>MOONLIGHT CINEMA</small></strong><button id="manage">我的片单 ☰</button></header>
+@media(max-width:490px){header{gap:4px}header strong{font-size:18px}#manage{padding:7px}} #accountPanel{box-sizing:border-box;color:#fbedd5;background:#15243a;border:1px solid #ffffff30;border-radius:20px;width:min(430px,94vw);padding:26px;font:15px/1.65 'PingFang SC',sans-serif}#accountPanel::backdrop{background:#030812bc}#accountPanel h2{font:28px 'Songti SC',serif;margin:14px 0}#accountPanel p{margin:12px 0;color:#bbc8dc;overflow-wrap:anywhere}#accountPanel input{box-sizing:border-box;font:inherit;color:inherit;background:#0b1628;padding:10px;border:1px solid #ffffff36;border-radius:9px;width:100%;margin:4px 0 14px}#accountPanel button[type=submit]{width:100%;background:#ffd08b;color:#15243a;padding:10px}#exitAccount{float:right;border:0;background:none;font-size:22px;padding:0 6px}#myCinema{color:#ffd08b;padding:8px;display:inline-block;margin-right:8px}#account{margin-left:auto;margin-right:8px}#accountPanel [hidden]{display:none!important}
+@media(max-width:540px){header{flex-wrap:wrap}header #account,header #manage{padding:6px;font-size:13px;margin-right:0}header strong{font-size:16px}header strong small{display:none}}
+</style>
+<main><header><a class="plain" href="./index.html" style="font-size:14px">← Room 404</a><strong>☾ 夜场 <small>MOONLIGHT CINEMA</small></strong><button id="account">登录</button><button id="manage">我的片单 ☰</button></header>
 <nav><button id="explore" aria-pressed="true">✦ 发现新片</button><button id="mine" aria-pressed="false">我的想看</button><span id="hint"></span></nav>
 <section><svg id="sky" viewBox="0 0 920 490" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 <defs>
@@ -37,7 +39,7 @@ nav span{color:var(--dim);font-size:13px;margin-left:auto}
 <textarea id="names" rows="3" placeholder="每行一个片名，也可以直接粘贴豆瓣影视条目链接来排除看过的作品。"></textarea><p id="msg" role="status"></p>
 <details><summary>导入豆瓣 CSV 或 TXT 文件</summary><p>支持含「片名」或 Name 表头的 CSV。有「状态」列时按看过和想看分别处理，否则按上方选择导入。TXT 每行一个片名。</p><input type="file" id="upload" accept=".csv,.txt"></details>
 <input id="search" placeholder="搜索候选、看过或本地添加的片名"><div id="rows"></div>
-<p>本地修改只保存在当前浏览器，不会同步回豆瓣。按条目 ID 或片名排重，同名电影可能一并排除。</p></dialog></main>
+<p>游客片单保存在本浏览器，登录后使用独立的云端片单。不会写回豆瓣。按条目 ID 或片名排重，同名电影可能一并排除。</p></dialog></main>
 <script>
 const $=id=>document.getElementById(id), key='room404-cinema-v1';
 let seed=139,rand=()=> (seed=seed*16807%2147483647)/2147483647;
@@ -50,11 +52,68 @@ const norm=s=>s.trim().toLowerCase().replace(/[\s《》·:：!！?？]/g,''), ba
 let state={watched:[],wish:[],last:[]},live=true;
 try{Object.assign(state,JSON.parse(localStorage.getItem(key)||'{}'))}catch{live=false}
 let snapshot=JSON.parse(JSON.stringify(state));
-function syncNote(){$('syncNote').textContent=live?'已标记看过 '+state.watched.length+' 部 · 仅保存在本浏览器':'无法保存，请检查浏览器设置'}
+let accountId=null,remote=null,updates=[],busy=false,version=0,cloudStatus='';
+function resetAccount(id){
+ if(id===accountId)return;
+ version++;accountId=id;remote=null;updates=[];busy=false;
+ state={wish:[],watched:[],last:[]};base.clear();live=true;
+ if(!id){try{state=readState()}catch{live=false}}
+ snapshot=structuredClone(state);
+ for(const k of ['toast','rows','msg','summary'])$(k).replaceChildren();
+ $('library').close();$('names').value=$('search').value='';
+ $('upload').value='';
+ cloudStatus='正在读取个人片单…';switchMode(!(id&&location.hash==='#mine'));syncNote();
+ if(id)setTimeout(()=>cloudSync(true),0)
+}
+function saveAccount(){
+ let change={};
+ for(const [k,label] of [['watched','Watched'],['wish','Wish']]){
+  const before=new Set(snapshot[k]),now=new Set(state[k]);
+  const add=[...now].filter(x=>!before.has(x));
+  const remove=[...before].filter(x=>!now.has(x));
+  if(add.length)change['add'+label]=add;
+  if(remove.length)change['remove'+label]=remove
+ }
+ snapshot=structuredClone(state);
+ if(Object.keys(change).length){updates.push(change);cloudSync()}
+}
+async function cloudSync(first=false){
+ if(!accountId||busy||!window.roomRPC)return;
+ busy=true;const run=version;
+ try{
+  let result;
+  do{
+   const pending=updates[0];
+   result=await window.roomRPC(pending||{});
+   if(run!==version)return;
+   if(pending)updates.shift();
+  }while(updates.length);
+  const changed=JSON.stringify(remote)!==JSON.stringify(result);
+  remote=result;
+  const origin=result.douban||{};
+  const watched=Object.values(origin.watched||{}),wish=Object.values(origin.wish||{});
+  cloudStatus=result.owner?'豆瓣想看 '+wish.length+' · 看过 '+watched.length+' · 更新于 '+new Date(result.synced).toLocaleString('zh-CN',{hour12:false}):'个人片单 · 尚未绑定豆瓣';
+  if(changed){
+   state={watched:[...new Set([...watched,...result.watched])],wish:[...new Set([...wish,...result.wish])],last:state.last};
+   snapshot=structuredClone(state);
+   base.clear();for(const id of Object.keys(origin.watched||{}))base.add(id);
+   if(first&&location.hash==='#mine')switchMode(false);else refresh(true);
+   if($('library').open)render();
+  }
+ }catch{
+  if(run===version)cloudStatus=updates.length?'更改尚未保存，请勿关闭网页，稍后自动重试':'个人片单暂不可用，请检查网络或账号权限';
+ }finally{if(run===version){busy=false;syncNote()}}
+}
+window.addEventListener('room-session',e=>resetAccount(e.detail));
+window.addEventListener('focus',()=>cloudSync());
+setInterval(()=>{if(!document.hidden)cloudSync()},60000);
+
+function syncNote(){if(accountId){$('syncNote').textContent=busy&&updates.length?'正在保存…':cloudStatus;return}$('syncNote').textContent=live?'已标记看过 '+state.watched.length+' 部 · 仅保存在本浏览器':'无法保存，请检查浏览器设置'}
 function readState(){
  return {watched:[],wish:[],last:[],...JSON.parse(localStorage.getItem(key)||'{}')};
 }
 function save(){
+ if(accountId){saveAccount();return}
  try{
   const disk=readState();
   for(const k of ['watched','wish']){
@@ -68,7 +127,7 @@ function save(){
  syncNote()
 }
 function pullLocal(){
- if(!live)return;
+ if(accountId||!live)return;
  try{
   const disk=readState();
   const changed=['watched','wish'].some(k=>JSON.stringify(disk[k])!==JSON.stringify(snapshot[k]));
@@ -95,7 +154,8 @@ function refresh(keep=false){
  
  const block=new Set([...base,...state.watched.map(norm)]),unique=new Set(),limit=+$('length').value;
  if(exploring)for(let t of state.wish)block.add(norm(t));
- const list=exploring?catalog:[...state.wish.map(t=>catalog.find(x=>norm(x[0])===norm(t))||[t,'','',0,[]])];
+ const wishIDs=new Map(Object.entries(remote?.douban?.wish||{}).map(([i,t])=>[t,i]));
+ const list=exploring?catalog:[...state.wish.map(t=>{const sid=wishIDs.get(t);return catalog.find(x=>sid?x[1]===sid:norm(x[0])===norm(t))||[t,sid||'','',0,[]]})];
  pool=list.filter(x=>{
   let n=norm(x[0]);
   if(!n||block.has(n)||block.has(x[1])||unique.has(n))return false;
@@ -151,7 +211,7 @@ function show(x,silent=false){
  $('meta').textContent=x&&x[5]?[x[5]==='tv'?'电视剧':'电影',x[2],x[7],'豆瓣 ★ '+x[6].toFixed(1)].filter(Boolean).join(' · '):x?[x[2]&&x[2]+' 年',x[3]&&x[3]+' 分钟',x[1]?'豆瓣想看':'手动添加'].filter(Boolean).join('　·　'):'点击「我的片单」添加想看的作品，或放宽筛选条件。';
  $('count').textContent=pool.length+' 部可抽';
  $('tags').replaceChildren();$('recent').replaceChildren();if(history.length===0){$('recent').textContent='换一部后，上一部会留在这里。';$('recent').style.color='var(--dim)'}
- if(!x)return;
+ if(!x){if(accountId&&!remote)$('meta').textContent=cloudStatus;return}
  for(let t of x[4]){let el=document.createElement('span');el.textContent=t;$('tags').append(el)}
  $('detail').href=x[1]?'https://movie.douban.com/subject/'+x[1]+'/':'https://search.douban.com/movie/subject_search?search_text='+encodeURIComponent(x[0]);
  if(!silent) {state.last=[id(x),...state.last.filter(v=>v!==id(x))].slice(0,20);save()}
@@ -171,11 +231,15 @@ $('stats').textContent='片库来自豆瓣公开分类 · 2026.12 快照 · '+ca
 function remove(k,t){state[k]=state[k].filter(x=>x!==t);save();refresh();render()}
 function render(){
  $('summary').textContent='想看 '+state.wish.length+' 部 · 看过 '+state.watched.length+' 部。输入片名或导入文件，数据只在你的浏览器里处理。';
+ if(accountId)$('summary').textContent=cloudStatus+'。豆瓣来源的记录只读，新增的个人记录会保存到云端。';
  let q=norm($('search').value);$('rows').replaceChildren();
  for(let [kind,list] of [['watched',state.watched.slice().reverse()],['wish',state.wish],['发现',q?catalog.map(x=>x[0]):[]]]){
  for(let t of list){if(!norm(t).includes(q))continue;
  let r=document.createElement('div');r.className='flex';r.textContent=({watched:'本地看过',wish:'本地想看'}[kind]||kind)+' · '+t;
- if(state[kind]){let b=document.createElement('button');b.className='plain';b.textContent='移除';b.onclick=()=>remove(kind,t);r.append(b)}
+ const fromDouban=accountId&&Object.values(remote?.douban?.[kind]||{}).includes(t);
+ if(fromDouban)r.textContent='豆瓣'+(kind==='wish'?'想看':'看过')+' · '+t;
+ else if(accountId&&state[kind])r.textContent='个人'+(kind==='wish'?'想看':'看过')+' · '+t;
+ if(state[kind]&&!fromDouban){let b=document.createElement('button');b.className='plain';b.textContent='移除';b.onclick=()=>remove(kind,t);r.append(b)}
  $('rows').append(r)
  }}
 }
@@ -195,7 +259,7 @@ function add(s,csv=false){
  let t=(r[col]||'').split(' / ')[0].trim(),link=t.match(/douban.com\/subject\/(\d+)/);
  if(link){if(k==='wish')continue;t=link[1]}
  if(t&&norm(t)&&!state[k].includes(t)){state[k].push(t);n++}}
- $('msg').textContent='新增 '+n+' 条本地记录。';if(n){$('names').value='';$('search').value='';save();refresh();render()}
+ $('msg').textContent='新增 '+n+' 条记录。';if(n){$('names').value='';$('search').value='';save();refresh();render()}
 }
 $('add').onclick=()=>add($('names').value);$('upload').onchange=async e=>{let f=e.target.files[0];if(f)add(await f.text(),/\.csv$/i.test(f.name));e.target.value=''};
 $('openHistory').onclick=()=>{$('search').value='';$('manage').click()};
@@ -205,4 +269,4 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){pullLocal
 setInterval(()=>{if(!document.hidden)pullLocal()},2000);
 
 switchMode(true);syncNote();
-</script></html>
+</script><script src="./supabase.js"></script><script src="./account.js"></script></html>

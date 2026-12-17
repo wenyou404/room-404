@@ -1,0 +1,47 @@
+(()=>{
+ const trigger=document.getElementById('account');
+ const panel=document.createElement('dialog');
+ panel.id='accountPanel';
+ panel.innerHTML=`<button id="exitAccount" aria-label="关闭" type="button">×</button>
+ <small>ROOM 404　/　PRIVATE</small><h2>个人空间</h2>
+ <form id="loginForm"><p>使用已开通的私人账号登录。访客也可以直接使用夜场。</p>
+ <label>邮箱<input name="email" type="email" required autocomplete="username"></label>
+ <label>密码<input name="password" type="password" required autocomplete="current-password"></label>
+ <button type="submit">登录</button></form>
+ <div id="signed" hidden><p id="who"></p><a id="myCinema" href="./cinema.html#mine">查看我的想看 ↗</a>
+ <button id="logout">退出登录</button></div><p role="status" id="feedback"></p>`;
+ document.body.append(panel);
+ const el=id=>document.getElementById(id),form=el('loginForm'),notice=el('feedback');
+ trigger.onclick=()=>panel.showModal();el('exitAccount').onclick=()=>panel.close();
+ panel.onclose=()=>{form.reset();notice.textContent=''};
+ if(!window.supabase){notice.textContent='登录组件未加载，请刷新页面';form.hidden=true;return}
+ const client=supabase.createClient('https://xunoctmekzlsnpibdxzv.supabase.co','sb_publishable_wESHkeLt8an6Lh0RFlHZdA_xCcrERTd',{auth:{detectSessionInUrl:false,storageKey:'room404-auth-v1'}});
+ let user=null;
+ client.auth.onAuthStateChange((event,session)=>{
+   const next=session?.user??null;
+   if(next?.id===user?.id&&event!=='INITIAL_SESSION')return;
+   user=next;
+   trigger.textContent=user?'我的账号':'登录';
+   form.hidden=!!user;el('signed').hidden=!user;
+   el('who').textContent=user?.email||'';
+   window.dispatchEvent(new CustomEvent('room-session',{detail:user?.id||null}));
+ });
+ form.onsubmit=async e=>{
+  e.preventDefault();const button=form.querySelector('button');button.disabled=true;
+  notice.textContent='正在登录…';
+  try{
+   const {error}=await client.auth.signInWithPassword({email:form.elements.email.value.trim(),password:form.elements.password.value});
+   if(error)notice.textContent=error.status===429?'尝试次数太多，请稍后重试':'登录未成功，请核对邮箱、密码或网络连接。';
+   else {panel.close();if(!document.getElementById('mine'))location.href='./cinema.html#mine';else location.hash='mine'}
+  }finally{button.disabled=false;form.elements.password.value=''}
+ };
+ el('myCinema').onclick=()=>{panel.close();el('mine')?.click()};
+ el('logout').onclick=async()=>{
+  const {error}=await client.auth.signOut({scope:'local'});
+  if(error)notice.textContent='未能退出，请检查网络后重试。';else panel.close()
+ };
+ window.roomRPC=async changes=>{
+   const {data,error}=await client.rpc('room_lists',{changes});
+   if(error)throw error;return data
+ };
+})();
