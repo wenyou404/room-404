@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-670 -500 2680 2000" preserveAspectRatio="none">
+<defs>
+<pattern id="blocks" width="85" height="68" patternUnits="userSpaceOnUse" patternTransform="rotate(-4)"><path fill="#f5efda" d="M0 0h85v68H0z"/><path fill="#eee7d1" d="M4 6h28v20H4zM44 35h36v25H44z"/><path stroke="#fffdf1" stroke-width="5" d="M0 0h85v68H0zM37 0v68M0 30h85" fill="none"/></pattern>
+<pattern id="woods" width="97" height="84" patternUnits="userSpaceOnUse"><path fill="#b5df98" d="M0 0h97v84H0z"/><path fill="#a0d18b" d="M10 25l9-16 9 16zm45 39 6-11 7 11z"/><path stroke="#c5e9a4" stroke-width="6" stroke-linecap="round" d="M32 55l4-4m45-27 4-4"/></pattern>
+<g id="trees" stroke="#589450" stroke-width="3"><path d="M0 0v-19m19 14v-28" stroke="#907551" stroke-width="5"/><path fill="#6abb64" d="M6-16l9-13H9l11-19 11 19h-6l9 13Z"/><path fill="#94ce5e" d="M-13-10l9-14h-5L0-40l10 16H5l10 14Z"/></g>
+<path id="streets" d="M273 276L827 240 981 300M170 403L442 399 824 374 955 399M140 474L877 440 973 502M199 567L870 536 931 562M270 686L816 651 973 696M312 795L876 749M330 90L351 509 294 720 334 1030M472 43L514 668 431 819 426 1030M582 44L635 916 620 1020M721 54L765 606 817 932 940 1010M844 20L872 383 854 685 997 1020M-20 335L192 375 400 361 615 358"/>
+</defs>
+<rect x="-670" y="-500" width="2680" height="2000" fill="url(#woods)"/>
+<path fill="url(#blocks)" d="M18 1000h1154L990 1500H-270Z"/>
+<path d="M550 1000Q420 1210 110 1500" fill="none" stroke="#94d9e9" stroke-width="31"/>
+<rect width="1340" height="1000" fill="url(#blocks)"/>
+<path fill="#cdeaa8" d="M0 0H1340V1000H1172Q925 930 897 747T928 499Q857 493 919 371T898 149Q739 112 555 181T278 332L0 371ZM0 388Q180 387 233 536T213 850L82 1000H0"/>
+<path fill="url(#woods)" d="M0 0H1340V1000Q1050 901 1010 833T963 684Q927 630 1025 558T969 399Q921 360 992 241T922 123Q775 51 592 139T375 223Q291 337 0 343ZM0 441Q288 480 185 795L18 1000H0"/>
+<path fill="#c6e69e" stroke="#fffdf3" stroke-width="5" d="M648 253l110-7 6 100-108 5zM515 371l74-4 5 49-77 3zM481 206l67-7 6 53-65 1zM271 574l58-4 3 56-55 5zM528 557l64-2 6 49-63 5zM779 117l68-8 3 81-61 2z"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path stroke="#94d9e9" stroke-width="21" d="M716-20Q726 95 787 237Q800 288 790 390T825 512Q838 655 781 694T680 872L548 1020M787 237L858 143Q873 106 866-15"/>
+<path stroke="#94d9e9" stroke-width="33" d="M-40 303Q26 397 162 382T273 471Q221 554 380 692Q429 740 444 853L567 1015"/>
+<path stroke="#fff" stroke-width="3" stroke-dasharray="30 65" d="M-40 303Q26 397 162 382T273 471Q221 554 380 692Q429 740 444 853L567 1015"/>
+<use href="#streets" stroke="#ebdfbf" stroke-width="13"/><use href="#streets" stroke="#fffdf3" stroke-width="10"/>
+<path stroke="#e2c697" stroke-width="5" d="M152 997L414 631 740 608 823 679 768 1020M415 631L493 579 459 353 178 313 63 340M737 608L475 1030" stroke-dasharray="9 7"/>
+</g>
+<g font-family="sans-serif" fill="#9b987f" font-size="21" font-weight="bold" text-anchor="middle" paint-order="stroke" stroke="#fffdeac4" stroke-width="5">
+<text x="673" y="540" font-size="38" letter-spacing="6">京都市</text><text x="457" y="491">中京区</text><text x="696" y="313">京都御苑</text><text x="379" y="752">南区</text><text x="596" y="201">北区</text><text x="409" y="325">右京区</text><text x="888" y="435">祇园</text><text x="678" y="620">京都站</text><text x="863" y="601">东山区</text><text x="818" y="344" fill="#5097ac" writing-mode="tb">鸭川</text><text x="277" y="547" fill="#5097ac">桂川</text><text x="1039" y="310" fill="#649655">东山</text></g>
+<use href="#trees" x="124" y="212"/><use href="#trees" x="327" y="225"/><use href="#trees" x="98" y="583"/><use href="#trees" x="160" y="633"/><use href="#trees" x="1047" y="459"/><use href="#trees" x="1126" y="264"/><use href="#trees" x="998" y="721"/><use href="#trees" x="1150" y="657"/><use href="#trees" x="1010" y="175"/><use href="#trees" x="666" y="129"/><use href="#trees" x="694" y="285"/><use href="#trees" x="341" y="142"/>
+</svg>

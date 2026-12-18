@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>漫游 · Room 404</title>
+<link rel="icon" href="manman.svg"><link rel="stylesheet" href="leaflet.css"><link rel="stylesheet" href="roam.css">
+<body>
+<header><a href="./index.html" aria-label="返回 Room 404"><img src="manman.svg" alt="">漫游 <b>ROAM</b></a><span>日本之旅</span><button id="mode">使用空白清单</button><button id="travel"><i data-i="route"></i>我的旅行</button><button id="account">登录</button></header>
+<main>
+<section id="mapArea">
+<div id="map"></div>
+<form id="finder"><div class="field"><i data-i="search"></i><input type="search" id="query" aria-label="搜索地点" placeholder="搜索日本的景点、美食…" autocomplete="off"><button aria-label="搜索"><i data-i="go"></i></button></div><div id="results" hidden></div></form>
+<button id="layer"><i data-i="layers"></i><span>街道地图</span></button>
+<div id="controls"><button id="fit" aria-label="显示全部地点"><i data-i="fit"></i></button><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="缩小">−</button></div>
+<div id="hint">京都插画示意图 · 点地图添加地点</div>
+</section>
+<aside>
+<div id="hero"><div><small id="sample"></small><h1 id="heading"></h1><p>世界很大，慢慢逛吧！</p></div><button id="duck" aria-label="和漫漫打招呼"><img src="manman.svg" alt="漫漫"></button></div>
+<div id="crew" hidden><button id="members">旅伴</button><select id="filter" aria-label="筛选旅伴"></select><button id="sync">同步</button></div>
+<nav><button id="wishlist"><i data-i="heart"></i>想去清单 <b id="count"></b></button><button id="plan"><i data-i="route"></i>每日路线</button></nav>
+<div id="list"></div>
+<footer><button id="primary"></button></footer>
+</aside></main>
+<div id="toast" role="status"></div>
+<dialog id="sheet"><button id="closeSheet" aria-label="关闭">×</button><div id="content"></div><p id="notice" role="status"></p></dialog>
+<script src="leaflet.js"></script><script src="roam.js"></script>
+<script src="travel.js"></script><script src="invite.js"></script><script src="supabase.js"></script><script src="account.js?v=invite1"></script></body></html>
