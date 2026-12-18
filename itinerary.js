@@ -1,6 +1,6 @@
 'use strict';
 const kmBetween=(a,b)=>map.distance(a.ll,b.ll)/1000;
-function preferenceKey(){return 'roam-pace-'+(trip?actor+'-'+trip.id:sample?'demo':'personal')}
+function preferenceKey(){return 'roam-pace-'+(trip?actor+'-'+trip.id:sample?demoKey():'personal')}
 function preferences(){
  let saved={};
  try{saved=JSON.parse(localStorage.getItem(preferenceKey()))||{}}catch{}
@@ -116,7 +116,7 @@ function decorateStop(row,stop,color){
  const desc=row.querySelector('.place > span:last-child small');
  desc.textContent=[stop.meet?'全员会合':stop.who?.length?stop.who.map(label).join('、'):null,stop.locked?'锁定':stop.at!=null?'预约':null,stop.minutes+' 分钟',stop.priority===3?'必去':null,stop.p.votes?desc.textContent:null].filter(Boolean).join(' · ');
  if(stop.meal||stop.leg||stop.free){
-  const line=add('div',[stop.leg?stop.leg.toFixed(1)+' km':null,stop.ride?stop.ride.time+' 分钟 · 换乘 '+stop.ride.changes+' 次 · '+stop.ride.fare+' 日元（手填）':null,stop.meal?'用餐留白 60 分钟':null,stop.free?'自由活动 '+stop.free+' 分钟':null].filter(Boolean).join(' · '),$('list'),'between');
+  const line=add('div',[stop.leg?stop.leg.toFixed(1)+' km':null,stop.ride?stop.ride.time+' 分钟 · 换乘 '+stop.ride.changes+' 次 · '+stop.ride.fare+'（约定币种，手填）':null,stop.meal?'用餐留白 60 分钟':null,stop.free?'自由活动 '+stop.free+' 分钟':null].filter(Boolean).join(' · '),$('list'),'between');
   row.before(line);
  }
  if(trip)button('攻略',()=>guides(stop.p.id),row,'guideLink');

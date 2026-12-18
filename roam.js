@@ -20,8 +20,13 @@ const drawings=[
  ['#f7dcf3','<path fill="#eb6143" d="M17 51V20h30v31z"/><path fill="#526475" d="M6 39l26-12 26 12zm4-11 22-12 22 12zm4-11L32 6l18 11Z"/><path d="M9 52h46M32 3v5m-4 37h8v7h-8z"/>'],
  ['#ddf4d9','<path fill="#69bc54" d="M32 55Q-6 19 20 10q12-6 22 0 27 9-10 45Z"/><circle cx="32" cy="25" r="8" fill="white"/>']
 ];
-function art(t){
- const [color,body]=drawings[t];
+function art(t,p){
+ let [color,body]=drawings[t];
+ if(p&&!atlas.slice(0,3).some(c=>c.bounds.contains(p.ll))){
+  if([0,2,4,5].includes(t))body='<path fill="#fff8df" d="M11 24h42v27H11z"/><path fill="#73afba" d="M5 23L32 6l27 17zM6 52h52v5H6z"/><path d="M18 28v19m9-19v19m10-19v19m9-19v19"/><circle cx="32" cy="16" r="3" fill="#ffbe4b"/>';
+  if(t===1)body='<path fill="#bd8555" d="M28 30h8v26h-8z"/><path fill="#70ba59" d="M18 42a12 12 0 0 1-5-23 19 19 0 0 1 38 0 12 12 0 0 1-5 23z"/><path stroke="#c1e993" stroke-width="5" d="M21 19q2-6 8-7"/>';
+  if(p.name==='埃菲尔铁塔')body='<path fill="#c58d71" d="M9 56Q28 27 30 6h4q2 21 21 50H43q-11-21-22 0zM19 38h26v5H19zM25 23h14v4H25z"/>';
+ }
  return `<span class="art" style="background:${color}"><svg aria-hidden="true" viewBox="0 0 64 64" stroke="#484933" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none">${body}</svg></span>`;
 }
 const catalog=[
@@ -36,11 +41,40 @@ const catalog=[
 ].map(([name,x,y,t,desc,alias=''])=>({name,ll:[x,y],t,desc,alias}));
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const small=matchMedia('(max-width:760px)'),motion=!matchMedia('(prefers-reduced-motion:reduce)').matches;
-const map=L.map('map',{zoomControl:false,zoomSnap:.1,zoomDelta:.6,zoomAnimation:motion,fadeAnimation:motion,markerZoomAnimation:motion,maxZoom:19,minZoom:3});
+const map=L.map('map',{zoomControl:false,zoomSnap:.1,zoomDelta:.6,zoomAnimation:motion,fadeAnimation:motion,markerZoomAnimation:motion,maxZoom:19,minZoom:2});
 map.attributionControl.setPrefix(false);
-const bounds=L.latLngBounds([34.947,135.643],[35.074,135.85]);
-const outer=bounds.pad(.5);
-const poster=L.imageOverlay('kyoto.svg',outer);
+const atlas=[
+ ['kyoto','京都',[34.947,135.643],[35.074,135.85],catalog.slice(0,6).map(p=>p.name)],
+ ['tokyo','东京',[35.617,139.647],[35.752,139.855],['东京塔','浅草寺','明治神宫','新宿御苑','涩谷十字路口','上野公园']],
+ ['osaka','大阪',[34.621,135.412],[34.733,135.58],['大阪城','道顿堀','日本环球影城','梅田蓝天大厦','通天阁','中之岛公园']],
+ ['shanghai','上海',[31.19,121.42],[31.275,121.54],['外滩','豫园','东方明珠','武康大楼','上海博物馆','新天地']],
+ ['paris','巴黎',[48.82,2.264],[48.901,2.393],['埃菲尔铁塔','卢浮宫','巴黎圣母院','凯旋门','卢森堡公园','圣心大教堂']]
+].map(([id,name,sw,ne,places])=>({id,name,bounds:L.latLngBounds(sw,ne),places}));
+for(const [name,x,y,t,desc] of [
+ ['梅田蓝天大厦',34.7053,135.4904,6,'大阪 · 摄影'],['通天阁',34.6525,135.5063,6,'大阪 · 城市漫步'],['中之岛公园',34.692,135.508,1,'大阪 · 自然风光'],
+ ['外滩',31.239,121.4901,6,'上海 · 摄影'],['豫园',31.2272,121.4921,1,'上海 · 园林'],['东方明珠',31.2397,121.4998,6,'上海 · 摄影'],['武康大楼',31.2025,121.438,4,'上海 · 城市漫步'],['上海博物馆',31.2303,121.4707,4,'上海 · 人民广场馆'],['新天地',31.218,121.475,3,'上海 · 美食'],['人民广场站',31.233,121.475,6,'上海 · 交通'],
+ ['埃菲尔铁塔',48.85837,2.29448,6,'巴黎 · Tour Eiffel'],['卢浮宫',48.8606,2.3376,4,'巴黎 · Louvre'],['巴黎圣母院',48.853,2.35,5,'巴黎 · Notre-Dame'],['凯旋门',48.8738,2.295,4,'巴黎 · Arc de Triomphe'],['卢森堡公园',48.8462,2.3372,1,'巴黎 · Jardin du Luxembourg'],['圣心大教堂',48.8867,2.3431,5,'巴黎 · Sacré-Cœur'],['巴黎北站',48.8809,2.3553,6,'巴黎 · 交通']
+])catalog.push({name,ll:[x,y],t,desc,alias:''});
+let demo=atlas[0],activeCity=demo,bounds=demo.bounds,outer=bounds.pad(.5),poster=L.imageOverlay('kyoto.svg',outer);
+for(const city of atlas)$('atlas').add(new Option(city.name+' · 插画示例',city.id));
+try{demo=atlas.find(c=>c.id===localStorage.getItem('roam-demo-city'))||demo}catch{}
+$('atlas').value=demo.id;
+$('atlas').onchange=()=>{
+ if(!sample||trip)return;
+ demo=atlas.find(c=>c.id===$('atlas').value);
+ try{localStorage.setItem('roam-demo-city',demo.id)}catch{}
+ dismiss();query.value='';load();$('list').scrollTop=0;bounce();
+};
+const demoPoints=()=>demo.places.map(name=>catalog.find(p=>p.name===name));
+const demoKey=()=>demo===atlas[0]?'demo':'demo-'+demo.id;
+function illustration(group){
+ return group.length?atlas.find(city=>group.every(p=>city.bounds.contains(p.ll))):sample?demo:null;
+}
+function useCity(city){
+ if(!city||city===activeCity)return;
+ map.removeLayer(poster);activeCity=city;bounds=city.bounds;outer=bounds.pad(.5);
+ poster=L.imageOverlay(city.id+'.svg',outer);
+}
 const roads=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19});
 const pins=L.layerGroup().addTo(map);
 let trip=null,actor=null;
@@ -54,10 +88,12 @@ function bounce(){
  const d=$('duck');d.classList.remove('jump');void d.offsetWidth;d.classList.add('jump');
 }
 $('duck').onclick=()=>{bounce();say('嘎！今天也给散步留点时间吧。')};
-function layer(real){
+function layer(real,city=illustration(items)){
+ if(!real&&!city)real=true;
+ if(city)useCity(city);
  street=real;map.closePopup();
  map.removeLayer(real?poster:roads);
- map.setMaxBounds(null);map.setMinZoom(3);map.setMaxZoom(real?19:15);
+ map.setMaxBounds(null);map.setMinZoom(2);map.setMaxZoom(real?19:15);
  if(real){
   roads.addTo(map);
  }else{
@@ -66,35 +102,45 @@ function layer(real){
   map.setMinZoom(z);map.setMaxBounds(outer);
   map.setView(bounds.getCenter(),map.getBoundsZoom(bounds),{animate:false});
  }
- $('layer').lastElementChild.textContent=real?'京都插画':'街道地图';
- $('layer').ariaLabel=real?'切换到京都插画':'切换到街道地图';
- $('hint').textContent=real?'点地图添加地点':'京都插画示意图 · 点空白处切换街道图';
+ $('layer').lastElementChild.textContent=real?(city?city.name+'插画':'城市图册'):'街道地图';
+ $('layer').ariaLabel=$('layer').lastElementChild.textContent;
+ $('hint').textContent=real?'点地图添加地点':activeCity.name+'插画示意图 · 点空白处切换街道图';
 }
 function frame(group=items){
  if(!group.length){
-  if(street)map.setView([36.4,137.7],5);else layer(false);
+  if(!sample&&!street)layer(true);
+  if(street)map.setView([23,15],2);else layer(false);
   return;
  }
  if(!street&&group.some(p=>!bounds.contains(p.ll)))layer(true);
  map.fitBounds(group.map(p=>p.ll),{paddingTopLeft:small.matches?[40,104]:[74,150],paddingBottomRight:small.matches?[54,59]:[89,74],maxZoom:street?16:14,animate:false});
 }
-$('layer').onclick=()=>{layer(!street);if(street)frame()};
+$('layer').onclick=()=>{
+ if(street&&!illustration(items)){
+  modal('城市插画图册','atlas');
+  add('p','选择城市浏览插画，原清单保持不变。点击「显示全部地点」返回当前路线。');
+  for(const city of atlas)button(city.name,()=>{sheet.close();useCity(city);layer(false,city)},content,'openTrip');
+  return;
+ }
+ layer(!street);frame();
+};
 $('plus').onclick=()=>map.zoomIn(.6);
 $('minus').onclick=()=>map.zoomOut(.6);
 $('fit').onclick=()=>frame();
-function key(){return 'roam-v1-'+(sample?'demo':'personal')}
+function key(){return 'roam-v1-'+(sample?demoKey():'personal')}
 function load(){
- items=sample?catalog.slice(0,6):[];
+ items=sample?demoPoints():[];
  try{items=JSON.parse(localStorage.getItem(key()))??items}catch{}
- $('mode').textContent=sample?'使用我的清单':'查看京都示例';
- $('sample').textContent=sample?'日本 · 示例旅行':'本机保存';
- $('heading').textContent=sample?'京都漫游':'日本自由行';
- daily=false;layer(!sample||items.some(p=>!bounds.contains(p.ll)));render();frame();
+ $('mode').textContent=sample?'使用我的清单':'查看城市示例';
+ $('atlas').hidden=!sample;$('sample').hidden=sample;$('sample').textContent='本机保存';
+ $('heading').textContent=sample?demo.name+'漫游':'我的旅行清单';
+ daily=false;layer(!illustration(items));render();frame();
 }
 $('mode').onclick=()=>{if(trip){exitTrip();return}dismiss();sample=!sample;load();say(sample?'正在查看示例清单':'已切换到我的清单，仅保存在当前浏览器')};
 function save(){
  try{localStorage.setItem(key(),JSON.stringify(items))}catch{say('保存失败，仅本页有效')}
  if(!items.length)daily=false;
+ if(!street)layer(!illustration(items));else if(illustration(items))layer(true);
  render();
 }
 function toggle(p){
@@ -159,27 +205,27 @@ function render(){
   group.forEach((p,n)=>{
    const i=items.indexOf(p),row=document.createElement('div');
    row.id='row'+i;row.className='row';
-   row.innerHTML=`<button class="place">${art(p.t)}<span>${daily?n+1+'. ':''}${esc(p.name)}<small>${esc(p.desc)}</small></span></button><button class="love" aria-label="移出清单"><i>${icon('heart')}</i></button>`;
+   row.innerHTML=`<button class="place">${art(p.t,p)}<span>${daily?n+1+'. ':''}${esc(p.name)}<small>${esc(p.desc)}</small></span></button><button class="love" aria-label="移出清单"><i>${icon('heart')}</i></button>`;
    row.firstChild.onclick=()=>focus(p);row.lastChild.onclick=()=>toggle(p);$('list').append(row);
    if(trip)decorateRow(row,p);
    if(daily)decorateStop(row,schedule[d].stops[n],color);
-   const html=`<div class="pin">${trip?badge(p):''}${art(p.t)}${daily?'<em style="background:'+color+'">'+(n+1)+'</em>':''}<strong>${esc(p.name)}</strong></div>`;
+   const html=`<div class="pin">${trip?badge(p):''}${art(p.t,p)}${daily?'<em style="background:'+color+'">'+(n+1)+'</em>':''}<strong>${esc(p.name)}</strong></div>`;
    L.marker(p.ll,{title:p.name,icon:L.divIcon({className:'spot',html,iconSize:[56,84],iconAnchor:[28,small.matches?46:62]})}).on('click',()=>focus(p)).addTo(pins);
   });
   if(daily)extras(schedule[d]);
  });
  if(sample){
   const reset=document.createElement('button');reset.textContent='恢复初始示例';reset.className='day';
-  reset.onclick=()=>{items=catalog.slice(0,6);daily=false;layer(false);save();frame()};$('list').append(reset);
+  reset.onclick=()=>{items=demoPoints();daily=false;layer(false);save();frame()};$('list').append(reset);
  }
 }
 $('wishlist').onclick=()=>{daily=false;render();$('list').scrollTop=0;frame()};
 $('plan').onclick=()=>{if(!items.length)return say('先收藏一个地点吧');daily=true;render();$('list').scrollTop=0;frame();bounce()};
 $('primary').onclick=()=>{if(!items.length)$('query').focus();else if(daily)frame();else $('plan').click()};
 const results=$('results'),query=$('query');
-function dismiss(){japanSearch.cancel();results.hidden=true;results.replaceChildren()}
+function dismiss(){placeSearch.cancel();results.hidden=true;results.replaceChildren()}
 function search(){
- japanSearch.cancel();
+ placeSearch.cancel();
  const term=query.value.trim().toLowerCase();results.hidden=false;results.replaceChildren();
  const matches=[...new Map([...catalog,...(trip?.places||items)].map(p=>[p.ll.join()+p.name,p])).values()].filter(p=>(p.name+p.desc+p.alias).toLowerCase().includes(term));
  for(const p of matches.slice(0,15)){
@@ -193,7 +239,7 @@ function search(){
   btn.onclick=()=>{dismiss();query.blur();layer(true);map.setView(pair,16,{animate:false});map.fire('click',{latlng:L.latLng(pair)})};
   results.replaceChildren(btn);
  }else{
-  japanSearch.offer(query.value.trim(),results,p=>{
+  placeSearch.offer(query.value.trim(),results,p=>{
    dismiss();query.blur();query.value='';
    const known=(trip?.places||items).find(q=>q.sourceId===p.sourceId);
    if(!street)layer(true);

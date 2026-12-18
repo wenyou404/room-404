@@ -110,7 +110,7 @@ async function today(record=null,chosen=0){
  modal('出发啦','today');
  if(!record){add('p','还没有本机缓存。联网打开一次确认版后可保存当天文字行程。');return}
  const {plan}=record;
- const dayOfTrip=plan.date?Math.floor((Date.parse(japanDate())-Date.parse(plan.date))/86400000)+1:1;
+ const dayOfTrip=plan.date?Math.floor((Date.parse(travelDate())-Date.parse(plan.date))/86400000)+1:1;
  const day=offline?record.selected:chosen||Math.max(1,Math.min(plan.stops.at(-1).day,dayOfTrip));
  const stops=plan.stops.filter(s=>s.day===day&&(!s.who?.length||s.who.includes(actor)));
  if(!offline){
@@ -141,7 +141,7 @@ async function today(record=null,chosen=0){
   if(s){
    const box=add('div','',display,'linkPanel nextStop');
    add('small',(s.meet?'全员会合':'下一站')+' · 预计 '+RoamPlan.clock(s.eta)+' 到达',box);
-   add('h2',s.name,box);add('p',s.jp||'日文名可在地点资料补充',box);
+   add('h2',s.name,box);add('p',s.jp||'可在地点资料补充当地名称',box);
    add('p','建议停留 '+s.minutes+' 分钟',box);
    const link=add('a','打开 Apple 地图 ↗',box);link.href='https://maps.apple.com/?daddr='+s.ll.join(',');link.target='_blank';link.rel='noopener noreferrer';
    const locate=button('查看直线距离',()=>{

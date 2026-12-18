@@ -48,7 +48,7 @@ if(typeof module!=='undefined')module.exports=Finance;
 else $('ledger').onclick=()=>ledger();
 const moneyLabels={actual:'实际支出',estimate:'预估支出',budget:'预算',refund:'退款',settle:'已结算转账'};
 const cny=n=>'¥'+(n/100).toFixed(2);
-function japanDate(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date())}
+function travelDate(){return new Intl.DateTimeFormat('sv-SE',{timeZone:strategy().zone||undefined}).format(new Date())}
 function ledger(shared=false){
  loadRecords('money','旅行账本',all=>{
   const tabs=add('div','',content,'dayTabs');
@@ -71,7 +71,7 @@ function ledger(shared=false){
      const id=crypto.randomUUID();
      button('登记已转账',()=>{
       if(!confirm('请确认已经转账 '+cny(debt.n)+'，只登记本次结算。'))return;
-      updateRecord('save_record',{id,kind:'money',shared,data:{type:'settle',category:'结算',title:'AA 结算',payer:actor,users:[debt.to],amount:(debt.n/100).toFixed(2),currency:'CNY',rate:'1',date:japanDate()}},()=>ledger(true));
+      updateRecord('save_record',{id,kind:'money',shared,data:{type:'settle',category:'结算',title:'AA 结算',payer:actor,users:[debt.to],amount:(debt.n/100).toFixed(2),currency:'CNY',rate:'1',date:travelDate()}},()=>ledger(true));
      },row);
     }
    }
@@ -81,7 +81,7 @@ function ledger(shared=false){
    const d=r.data;
    const row=add('div','',content,'entry');
    add('strong',moneyLabels[d.type]+' · '+d.title+'　'+cny(Finance.cents(d)),row);
-   add('p',[d.date,d.category,d.currency+' '+d.amount,d.currency==='JPY'?'100 日元 = '+d.rate+' 元':'',t.used.has(r.id)?'已由实际支出替代':'',trip.places.find(p=>p.id===d.place)?.name].filter(Boolean).join(' · '),row);
+   add('p',[d.date,d.category,(d.original?.currency||d.currency)+' '+(d.original?.amount||d.amount),d.original?'100 '+d.original.currency+' = '+d.original.rate+' 元':d.currency==='JPY'?'100 日元 = '+d.rate+' 元':'',t.used.has(r.id)?'已由实际支出替代':'',trip.places.find(p=>p.id===d.place)?.name].filter(Boolean).join(' · '),row);
    if(shared){
     add('p','记录人 '+personName(r.person)+' · '+(d.type==='refund'?'收款人 ':'付款人 ')+personName(d.payer),row);
     add('small',Finance.split(Finance.cents(d),d.users).map(([id,n])=>personName(id)+' '+cny(n)).join(' · '),row);
@@ -92,7 +92,7 @@ function ledger(shared=false){
  });
 }
 function moneyForm(rows,shared,r){
- const d=r?.data||{},id=r?.id||crypto.randomUUID();
+ const d=r?.data||{},original=d.original||d,id=r?.id||crypto.randomUUID();
  modal(shared?'共同记账':'个人记账','moneyForm');
  button('‹ 返回账本',()=>ledger(shared));
  if(d.type!=='settle'){
@@ -101,11 +101,13 @@ function moneyForm(rows,shared,r){
   if(r)type.disabled=true;
   const title=field(form,'名称',d.title,'text',true);title.maxLength=80;
   const cat=pick(form,'分类',['住宿','交通','机票','餐饮','门票','购物','其他'],d.category);
-  const date=field(form,'日期',d.date||japanDate(),'date',true);
-  const amount=field(form,'金额（填写正数）',d.amount,'number',true);amount.min='.01';amount.step='.01';amount.max='999999999';
-  const currency=pick(form,'币种',[['CNY','人民币'],['JPY','日元']],d.currency);
-  const rate=field(form,'100 日元折合人民币（手填）',d.currency==='JPY'?d.rate:'','number');rate.step='0.00000001';rate.min='0.00000001';rate.max='999';
-  currency.onchange=()=>{rate.required=currency.value==='JPY';rate.parentElement.hidden=!rate.required;rate.disabled=!rate.required};
+  const date=field(form,'日期',d.date||travelDate(),'date',true);
+  const amount=field(form,'金额（填写正数）',original.amount,'number',true);amount.min='.01';amount.step='.01';amount.max='999999999';
+  const codes=[...new Set(['CNY','JPY','USD','EUR','GBP','HKD','KRW','THB','SGD','AUD','CAD',...(Intl.supportedValuesOf?.('currency')||[])])];
+  const names=new Intl.DisplayNames(['zh-CN'],{type:'currency'});
+  const currency=pick(form,'币种',codes.map(k=>[k,names.of(k)+' · '+k]),original.currency||'CNY');
+  const rate=field(form,'100 日元折合人民币（手填）',original.currency!=='CNY'?original.rate:'','number');rate.step='0.00000001';rate.min='0.00000001';rate.max='9999';
+  currency.onchange=()=>{rate.required=currency.value!=='CNY';rate.parentElement.firstChild.textContent='100 '+currency.value+' 折合人民币（手填）';rate.value=original.currency===currency.value?original.rate||'':'';rate.parentElement.hidden=!rate.required;rate.disabled=!rate.required};
   currency.onchange();
   const place=pick(form,'关联地点',placeOptions(),d.place);
   const estimate=pick(form,'替代预估（同一预估只扣除一次）',[['','不关联'],...rows.filter(x=>x.data.type==='estimate').map(x=>[x.id,x.data.title+' · '+cny(Finance.cents(x.data))])],d.estimate);
@@ -125,6 +127,13 @@ function moneyForm(rows,shared,r){
    const users=shared?participants.filter(x=>x.checked).map(x=>x.value):[actor];
    if(!users.length)return warn('请至少选择一位参与人。');
    const data={type:type.value,title:title.value.trim(),category:cat.value,date:date.value,amount:(+amount.value).toFixed(2),currency:currency.value,rate:rate.required?(+rate.value).toFixed(8):'1',place:place.value,estimate:type.value==='actual'?estimate.value:'',users,payer:payer?.value||actor};
+   // Keep the original quote while storing a compatible CNY total for older clients.
+   if(!['CNY','JPY'].includes(data.currency)){
+    const total=Finance.cents(data);
+    if(total===0||Math.abs(total)>99999999900)return warn('折合人民币金额超出范围，请核对金额和汇率。');
+    data.original={currency:data.currency,amount:data.amount,rate:data.rate};
+    data.currency='CNY';data.rate='1';data.amount=(Math.abs(total)/100).toFixed(2);
+   }
    updateRecord('save_record',{kind:'money',id,rev:r?.rev,shared,data},()=>ledger(shared));
   };
  }

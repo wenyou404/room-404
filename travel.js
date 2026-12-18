@@ -87,7 +87,7 @@ function showTrip(data,initial){
  if(initial){
   clearTripTools();generation++;sheet.close();dismiss();query.value='';sample=false;daily=false;
   $('toolbelt').hidden=false;$('crew').hidden=false;$('heading').textContent=data.name;
-  $('mode').textContent='本机清单';layer(true);
+  $('mode').textContent='本机清单';$('atlas').hidden=true;$('sample').hidden=false;
  }
  const old=initial?'':filter.value;
  trip=data;snapshot=JSON.stringify(data);
@@ -96,7 +96,15 @@ function showTrip(data,initial){
  filter.replaceChildren(new Option('全部旅伴',''),new Option('共同想去','shared'));
  trip.members.forEach(m=>filter.add(new Option(label(m.id),m.id)));
  if([...filter.options].some(o=>o.value===old))filter.value=old;
- dismiss();applyFilter();if(initial)frame();
+ const wasEmpty=!items.length;
+ dismiss();applyFilter();
+ const city=illustration(items);
+ if(initial||wasEmpty&&items.length||!street&&city!==activeCity){
+  layer(!city,city);frame();
+ }else if(street){
+  $('layer').lastElementChild.textContent=city?city.name+'插画':'城市图册';
+  $('layer').ariaLabel=$('layer').lastElementChild.textContent;
+ }
  $('sync').textContent='已同步';
 }
 async function refresh(force=false){
@@ -163,7 +171,7 @@ async function home(){
  if(!guestMode&&!data.trips.length)add('p','创建一趟旅行，和朋友一起在地图上标记想去的地方。');
  for(const t of data.trips)button('🌿 '+t.name+'　↗',()=>openTrip(t.id),content,'openTrip');
  if(!guestMode){
- inputForm('新建 旅行','比如，关西慢慢逛','',40,name=>write('create',{name},openTrip));
+ inputForm('新建 旅行','比如，春天的周末旅行','',40,name=>write('create',{name},openTrip));
  button('刷新邀请',home);
  add('h3','我的旅伴码');
  const row=add('div','',content,'flex');
@@ -201,7 +209,7 @@ function previewImport(){
  modal('导入本机收藏','import');
  let local=[];
  try{local=JSON.parse(localStorage.getItem('roam-v1-personal'))||[]}catch{}
- if(!local.length){add('p','当前浏览器没有个人收藏。京都示例不会导入。');return}
+ if(!local.length){add('p','当前浏览器没有个人收藏。城市示例不会导入。');return}
  add('p','只勾选你想分享的地点。原件留在本机，重复导入会保留已有意愿。');
  const choices=local.map(p=>{
   const l=add('label',''),c=add('input','',l);c.type='checkbox';l.append(' '+p.name);return c;
@@ -244,7 +252,7 @@ function editWish(place){
    if(!val||typeof val!=='string')continue;
    if(['攻略链接','图片链接'].includes(key)&&/^https?:\/\//i.test(val)){
     const link=add('a',key+' ↗',row);link.href=val;link.target='_blank';link.rel='noopener noreferrer';
-   }else add('small',key+' · '+val,row);
+   }else add('small',(key==='日文名'?'当地名称':key)+' · '+val,row);
   }
  }
  const form=add('form','');
@@ -256,13 +264,13 @@ function editWish(place){
  }
  const fields=add('details','',form);add('summary','＋ 补充地点资料',fields);
  for(const key of ['备注','日文名','地点类型','地址','停留时长','营业时间与休息日','门票','预约时间','休息日','摄影时刻','每晚房价','攻略链接','图片链接']){
-  inputs[key]=field(key==='备注'?form:fields,key,key.endsWith('链接')?'url':'text',my?.details[key]||'');
+  inputs[key]=field(key==='备注'?form:fields,key==='日文名'?'当地名称':key,key.endsWith('链接')?'url':'text',my?.details[key]||'');
  }
  inputs['预约时间'].placeholder='2027-04-01 14:00 或 14:00';
  inputs['休息日'].placeholder='周一 周二 2027-04-05';
  inputs['摄影时刻'].placeholder='16:30';
  inputs['营业时间与休息日'].placeholder='09:00-17:00，休息日另填';
- inputs['门票'].placeholder=inputs['每晚房价'].placeholder='日元，填写数字';
+ inputs['门票'].placeholder=inputs['每晚房价'].placeholder='按旅行约定币种填写数字';
  let lat,lng;
  if(!p.id){
   lat=field(fields,'纬度','number',p.ll[0]);lng=field(fields,'经度','number',p.ll[1]);
