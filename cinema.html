@@ -15,6 +15,31 @@ nav span{color:var(--dim);font-size:13px;margin-left:auto}
 .filters{gap:8px}.filters select{min-width:0;max-width:158px}.filters #count{white-space:nowrap}
 @media(min-width:711px){.filters select{flex:1 1 104px}}
 @media(max-width:710px){.filters select{max-width:none;width:42%}}
+
+.ticket{position:relative}
+#reel{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#09182bfa,#0e1d35ed 48%,#0a142957);z-index:2;pointer-events:none}
+#projector{width:min(82%,610px);text-align:center}
+#film{position:relative;background:linear-gradient(#071121,#1b304a 50%,#071121);height:216px;overflow:hidden;border-radius:15px;box-shadow:0 18px 46px #02081299,inset 0 0 0 1px #ffe3b52e}
+#film:before,#film:after{content:"";position:absolute;top:-24px;bottom:0;width:7px;left:9px;background:repeating-linear-gradient(#93a6bc69 0 10px,transparent 10px 18px);transform:translateY(var(--perfs,0px))}
+#film:after{left:auto;right:9px}
+#gate{position:absolute;inset:72px 23px;background:linear-gradient(90deg,#ffc87821,#f9ce8510,#ffc87821);border-block:1px solid #ffcf857a}
+#gate:before,#gate:after{content:"";position:absolute;left:0;top:calc(50% - 7px);border-left:9px solid var(--gold);border-block:7px solid transparent}
+#gate:after{left:auto;right:0;transform:rotate(180deg)}
+#frames{position:absolute;inset:0 36px;mask-image:linear-gradient(transparent,#000 32% 68%,transparent);perspective:460px}
+#frames span{position:absolute;inset:72px 0 auto;height:72px;display:grid;place-items:center;line-height:1.15;font-size:clamp(24px,3vw,36px);font-family:"Songti SC",serif;font-weight:bold;color:#ffe5b5;will-change:transform,opacity}
+#frames b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;max-width:100%}
+#frames .long{font-size:clamp(16px,2.1vw,24px)}
+#rollingNote{display:flex;justify-content:space-between;margin:0 2px 10px;font:12px monospace;letter-spacing:2px;color:var(--gold);text-shadow:0 2px 6px #000}
+#meter{height:2px;background:#ffffff22;margin:13px 5px 0}
+#meter i{display:block;background:var(--gold);height:100%;box-shadow:0 0 8px #ffc16f;transform-origin:left}
+.ticket.spinning #label,.ticket.spinning [aria-live],.ticket.spinning .actions>:not(#draw){visibility:hidden}
+.ticket.spinning .actions{z-index:3;width:100%;position:absolute;left:0;bottom:10px;justify-content:center}
+.ticket.spinning .actions>:not(#draw){display:none}
+.ticket.spinning #draw{padding:6px 18px;font-size:14px;border:1px solid #ffd08b55;border-radius:20px;background:#0a172dbb;color:var(--gold)}
+.spinning #projector{transform:translateY(-19px)}
+#reel.landed #gate{background:#ffc16f45;box-shadow:0 0 30px #ffc37350;border-color:#ffd08b}
+#draw:disabled{opacity:.65;cursor:default}
+@media(max-width:710px){#projector{width:95%}#frames span{font-size:23px}#frames .long{font-size:16px}#reel{background:#0a182cbf}.ticket.spinning .actions{bottom:24px}.spinning #projector{transform:translateY(-6px)}}
 </style>
 <main><header><a class="plain" href="./index.html" style="font-size:14px">← Room 404</a><strong>☾ 夜场 <small>MOONLIGHT CINEMA</small></strong><button id="account">登录</button><button id="manage">我的片单 ☰</button></header>
 <nav><button id="explore" aria-pressed="true">✦ 发现新片</button><button id="mine" aria-pressed="false">我的想看</button><span id="hint"></span></nav>
@@ -33,8 +58,11 @@ nav span{color:var(--dim);font-size:13px;margin-left:auto}
 <g id="lights"></g><path fill="#111e32" d="M0 490V291L390 346 632 418 920 313V490Z"/>
 <rect y="330" width="920" height="110" fill="url(#bridge)"/><path stroke="#0a182b" stroke-width="6" d="M0 329H920"/>
 <g id="train"></g><path fill="#091728" d="M0 330L490 392 672 433 920 347V490H0Z"/><g id="trees"></g></svg>
-<div class="ticket"><div class="micro" id="label">今晚放映 · NOW SHOWING</div><div aria-live="polite"><h1 id="title"></h1><div id="meta"></div><div id="tags"></div></div>
-<div class="actions"><button id="draw">⤨　换一部</button><button id="seen">✓ 看过了</button><a id="detail" target="_blank" rel="noreferrer">豆瓣 ↗</a></div></div>
+<div class="ticket"><div id="reel" hidden aria-hidden="true"><div id="projector">
+<div id="rollingNote"><span id="rollText">正在抽片</span><span id="frameNo"></span></div>
+<div id="film"><div id="gate"></div><div id="frames"></div></div><div id="meter"><i></i></div>
+</div></div><div class="micro" id="label">今晚放映 · NOW SHOWING</div><div aria-live="polite"><h1 id="title"></h1><div id="meta"></div><div id="tags"></div></div>
+<div class="actions"><button id="draw">✦　抽一部</button><button id="seen">✓ 看过了</button><a id="detail" target="_blank" rel="noreferrer">豆瓣 ↗</a></div></div>
 <div class="filters"><select id="format" aria-label="电影或剧集"><option value="movie">电影</option><option value="tv">电视剧</option><option value="show">综艺</option><option value="">全部作品</option></select><select id="genre" aria-label="类型"><option value="">全部类型</option></select><select id="extra" aria-label="叠加类型"><option value="">＋ 叠加类型</option></select><select id="score" aria-label="豆瓣评分"><option value="0">不限评分</option><option value="-1">暂无评分</option><option value="6">★ 6 分以上</option><option value="7">★ 7 分以上</option><option value="8">★ 8 分以上</option><option value="8.5">★ 8.5 分以上</option><option value="9">★ 9 分以上</option></select><select id="region" aria-label="地区"><option value="">全部地区</option></select><select id="year" aria-label="年份"><option value="">全部年份</option></select><button class="plain" id="reset">重置</button><span id="count"></span></div></section>
 <footer><span>本轮记录 · 点击回看</span><span id="toast" role="status"></span></footer><div id="recent"></div><footer><span id="syncNote" role="status"></span><button class="plain" id="openHistory">查看看过记录 ↗</button></footer><footer id="stats"></footer>
 <dialog id="library"><div class="flex"><strong>我的片单</strong><button class="plain" id="close">关闭 ×</button></div>
@@ -167,6 +195,7 @@ function candidates(){
  return rows
 }
 function refresh(keep=false){
+ stopReel();
  const block=new Set([...base,...state.watched.map(norm)]),unique=new Set();
  const cloudNames=new Set(Object.values(remote?.douban?.watched||{}));
  const manual=new Set(state.watched.filter(t=>!cloudNames.has(t)).map(norm));
@@ -213,31 +242,98 @@ function resetFilters(){
  $('format').value=exploring?'movie':'';
  refresh()
 }
-function draw(){
+function draw(animate=false){
  if(!queue.length){
  queue=pool.slice();
  for(let i=queue.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}
  queue.sort((a,b)=>Number(state.last.includes(id(b)))-Number(state.last.includes(id(a))));
  if(movie&&queue.length>1&&id(queue.at(-1))===id(movie))queue.unshift(queue.pop())
  }
+ if(animate&&pool.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  startReel(queue.at(-1));return
+ }
  show(queue.pop())
 }
+let spin=null;
+function stopReel(){
+ if(!spin)return;
+ cancelAnimationFrame(spin.raf);
+ spin=null;
+ $('reel').hidden=true;
+ $('reel').classList.remove('landed');
+ $('reel').parentElement.classList.remove('spinning');
+ $('frames').replaceChildren();
+ $('draw').textContent='✦　再抽一部';
+}
+function finishReel(){
+ if(!spin)return;
+ stopReel();
+ show(queue.pop());
+}
+function startReel(winner){
+ const reel=$('reel'),film=$('film'),frames=$('frames'),meter=$('meter').firstElementChild;
+ const total=17,duration=2290;
+ const strips=[movie],available=pool.slice();
+ for(let i=available.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1));
+  [available[i],available[j]]=[available[j],available[i]]
+ }
+ for(let n=1;n<total;n++)strips.push(available[n%available.length]);
+ if(id(strips.at(-1))===id(winner))strips[total-1]=available.find(x=>id(x)!==id(winner));
+ strips.push(winner);
+ const next=available.findIndex(x=>id(x)===id(winner));
+ strips.push(available[(next+1)%available.length],available[(next+2)%available.length]);
+ strips.unshift(available.find(x=>id(x)!==id(movie)));
+ const rows=strips.map(x=>{
+  const row=document.createElement('span'),text=document.createElement('b');
+  text.textContent=x[0];
+  if([...x[0]].length>9)text.className='long';
+  row.append(text);frames.append(row);return row
+ });
+ reel.hidden=false;reel.parentElement.classList.add('spinning');
+ $('draw').textContent='跳过动画 →';
+ $('rollText').textContent='正在抽片 · '+pool.length+' 部';
+ const start=performance.now();
+ const current=spin={raf:0};
+ function renderFrame(now){
+  if(spin!==current)return;
+  const elapsed=Math.max(0,now-start),t=Math.min(1,elapsed/duration);
+  // Integrate a short acceleration followed by a long coast to rest.
+  const pos=total*(1-Math.pow(1-t,3)*(1+3*t));
+  const offset=pos+1;
+  for(let j=0;j<rows.length;j++){
+   const row=rows[j],delta=j-offset,a=Math.abs(delta);
+   if(a>2){row.hidden=true;continue}
+   row.hidden=false;
+   row.style.transform='translateY('+(delta*72)+'px) rotateX('+(-delta*24)+'deg) scale('+(1-.14*a)+')';
+   row.style.opacity=Math.max(.16,1-.62*a);
+  }
+  film.style.setProperty('--perfs',(-pos*72%18+18)+'px');
+  meter.style.transform='scaleX('+t+')';
+  $('frameNo').textContent='FRAME '+String(1+Math.round(pos)).padStart(2,'0');
+  if(t===1){reel.classList.add('landed');$('rollText').textContent='今晚就看这部'}
+  if(elapsed>=duration+360){finishReel();return}
+  current.raf=requestAnimationFrame(renderFrame)
+ }
+ renderFrame(start)
+}
 function show(x,silent=false){
+ stopReel();
  movie=x;$('detail').hidden=$('seen').hidden=!x;$('draw').disabled=pool.length<2;
- $('draw').textContent=pool.length>1?'⤨　换一部':'没有更多了';
+ $('draw').textContent=pool.length>1?(history.length?'✦　再抽一部':'✦　抽一部'):'没有更多了';
  $('title').textContent=x?x[0]:'这次没抽到';
  $('meta').textContent=x?[types[x[5]]||'类别待补充',x[2]||'年份未知',x[7],x[6]>0?'豆瓣 ★ '+Number(x[6]).toFixed(1):x[5]?'豆瓣暂无评分':'评分未知'].filter(Boolean).join(' · '):'没有符合条件的作品，试试重置筛选或添加想看。';
  $('count').textContent=pool.length+' 部可抽';
- $('tags').replaceChildren();$('recent').replaceChildren();if(history.length===0){$('recent').textContent='换一部后，上一部会留在这里。';$('recent').style.color='var(--dim)'}
+ $('tags').replaceChildren();$('recent').replaceChildren();if(history.length===0){$('recent').textContent='抽片后，上一部会留在这里。';$('recent').style.color='var(--dim)'}
  if(!x){if(accountId&&!remote)$('meta').textContent=cloudStatus;return}
  for(let t of x[4].length?x[4]:['类型待补充']){let el=document.createElement('span');el.textContent=t;$('tags').append(el)}
  $('detail').href=x[1]?'https://movie.douban.com/subject/'+x[1]+'/':'https://search.douban.com/movie/subject_search?search_text='+encodeURIComponent(x[0]);
  if(!silent) {state.last=[id(x),...state.last.filter(v=>v!==id(x))].slice(0,20);save()}
  history=[x,...history.filter(v=>id(v)!==id(x))].slice(0,9);
  for(let v of history.slice(1)){let b=document.createElement('button');b.textContent=v[0];b.onclick=()=>{pullLocal();if(pool.some(item=>id(item)===id(v)))show(v)};$('recent').append(b)}
- if(history.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('title').animate([{opacity:.65,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320})
+ if(!silent&&history.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('title').animate([{opacity:.65,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320})
 }
-$('draw').onclick=()=>{const prior=movie;pullLocal();if(movie===prior)draw()};
+$('draw').onclick=()=>{const prior=movie;pullLocal();if(movie!==prior)return;if(spin)finishReel();else draw(true)};
 for(let n of ['format','genre','extra','year','region','score'])$(n).onchange=()=>{
  if(n==='genre')$('extra').selectedIndex=0;
  refresh()
