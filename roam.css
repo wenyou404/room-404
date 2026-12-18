@@ -198,3 +198,23 @@ dialog a{justify-content:flex-start;color:#3b7a34;margin:10px 0}
 .planCard small,.planDiff p{font-size:13px}
 .planDiff{margin:14px 0;padding:14px;background:#eef6e3;border-radius:16px}
 #content .entry a{font-size:13px;margin:0}
+#toolbelt:not([hidden]){display:flex;gap:6px;padding:5px 18px 0}
+#toolbelt button{flex:1;background:#eff4e9;border-radius:12px;padding:8px 2px;font-size:13px;white-space:nowrap}
+#toolbelt #today{background:#daefb9;box-shadow:0 2px #b3d384}
+.embeddedMap{height:min(40vh,340px);margin:10px 0;border-radius:18px}
+.numberPin{background:#327738;color:white;border-radius:50%;border:2px solid white;font-weight:bold;display:grid;place-items:center}
+.dayTabs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.dayTabs [aria-pressed=true]{background:#34733e;color:white}
+#sheet .paperNote{white-space:pre-wrap}
+#sheet [hidden]{display:none!important}
+#sheet input[type=checkbox]{float:left;margin-right:8px}
+.crewSelect{grid-column:1/-1;border:1px solid #d4e9be;border-radius:14px;font-size:14px}
+.guideLink{font-size:12px;color:var(--green);padding:3px;flex-shrink:0}
+.nextStop{margin-top:12px}.nextStop h2{margin-top:8px}
+.nextStop .flex{margin-top:12px}
+#sheet .embeddedMap a{display:inline;margin:0}
+#sheet .embeddedMap .leaflet-popup-close-button{display:block}
+@media(max-width:760px){aside:has(#crew:not([hidden])){height:56%}#toolbelt:not([hidden]){padding:3px 12px}#toolbelt button{padding:5px 1px}dialog input,dialog textarea{font-size:16px!important}}
+.along label{display:flex;justify-content:space-between;align-items:center;margin:8px 0;gap:6px}
+.along select{font:inherit;max-width:65%;color:inherit;background:white;border:1px solid #b8d6b4;border-radius:12px;padding:7px}
+.along a{display:block;font-size:12px;color:#426c47;margin-top:8px}

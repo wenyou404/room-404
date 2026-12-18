@@ -13,7 +13,8 @@ function replan(mode,start,limit=preferences().limit){
 }
 function routeHeader(){
  const list=$('list'),{mode,start,limit}=preferences();
- const plans=RoamPlan.modes.map((_,i)=>RoamPlan.plan(items,kmBetween,i,start,limit));
+ const options=strategy();
+ const plans=RoamPlan.modes.map((_,i)=>RoamPlan.plan(items,kmBetween,i,start,limit,options));
  const auto=plans[mode],pace=RoamPlan.modes[mode];
  const choices=add('div','',list,'paces');
  plans.forEach((plan,i)=>{
@@ -34,7 +35,9 @@ function routeHeader(){
  for(let n=1;n<=Math.max(14,items.length,limit);n++)max.add(new Option('最多 '+n+' 天',n));
  max.value=String(limit);max.onchange=()=>replan(mode,start,Number(max.value));
  const draft=draftToolbar(auto);
- const result=timingDraft(auto,draft,items,kmBetween,{mode,start,limit});
+ const result=timingDraft(auto,draft,items,kmBetween,{mode,start,limit,legs:options.legs});
+ button('偏好与日期',strategyForm,list.querySelector('.draftTools'));
+ if(trip&&items.length>1)button('交通对比',()=>compareLegs(result.days),list.querySelector('.draftTools'));
  button('住宿选区',()=>lodging(result.days),bar);
  button('说明',()=>rules(),bar);
  add('div',(draft?'个人草案 · '+result.days.length+' 天 · ':limit?'已排 '+result.days.length+' 天 · ':'')+'建议每天最多 '+pace.limit+' 站 · '+RoamPlan.clock(pace.end)+' 前结束 · 直线估算',list,'routeMeta');
@@ -43,9 +46,11 @@ function routeHeader(){
   add('strong','* 有 '+result.issues.length+' 站未安排，请调整天数或时间',box);
   result.issues.forEach(({p,reason})=>button(p.name+' · '+reason,()=>draft?editor(auto):trip?editWish(p):focus(p),box));
  }
- result.days.forEach((day,i)=>day.date=scheduleDate(draft?.date,i));
+ const date=draft?draft.date:options.date;
+ if(!date&&result.days.some(d=>d.stops.some(s=>s.date||s.closed)))add('div','请设置首日日期，以核对预约日期和休息日。',list,'concerns');
+ result.days.forEach((day,i)=>day.date=scheduleDate(date,day.offset??i));
  if(trip&&!filter.value&&result.days.length){
-  button('分享这份路线',()=>openBoard(snapshotPlan(result.days,draft?.date||'',start)),list.querySelector('.draftTools'),'shareRoute');
+  button('分享这份路线',()=>openBoard(snapshotPlan(result.days,date||'',start)),list.querySelector('.draftTools'),'shareRoute');
  }
  return result.days;
 }
@@ -55,29 +60,32 @@ function rules(){
  add('p','按当前筛选出的地点生成个人草案，节奏和出发时间只保存在本机。不会改动共享清单。');
  add('p','优先排有明确预约的地点，再看必去意愿和人数。一天内任意两站相距超过 15 公里就分开排。每天尝试不同插入位置，减少折返。');
  add('p','两站间预留悠闲 35、均衡 20、紧凑 10 分钟。另按直线距离估算移动时间，1.2 公里内每公里 16 分钟，更远按 15 分钟加每公里 4 分钟，向上取整到 5 分钟。午间尽量预留 1 小时。');
- add('p','共享地点可填写停留时长（90 分钟或 1.5 小时）、预约时间（14:00）、营业时段（09:00-17:00）。取旅伴填写的最长时长，缺省按类型估算。未校验日期、休息日和实时班次，跨区移动另计。');
+ add('p','共享地点可填写停留时长（90 分钟或 1.5 小时）、预约时间（14:00）、营业时段（09:00-17:00）。取旅伴填写的最长时长，缺省按类型估算。设置首日后校验预约日期和单独填写的休息日。跨区移动另计，实时班次未知。');
 }
 function lodging(groups){
  modal('住在哪一带？','lodging');
  add('p','用内置车站和地标作为找房参考，比较到每日首末站的平均直线距离。价格、换乘和实际通勤时间未知。');
- const areas=new Map();
+ const areas=new Map(),opts=strategy();
+ if(opts.hotel)add('p','指定住宿参考 · '+opts.hotel.name);
  for(const day of groups){
   const a=day.stops[0].p,b=day.stops.at(-1).p;
-  const options=catalog.filter(p=>p.desc.includes('交通')||['二条城','锦市场','八坂神社','浅草寺','涩谷十字路口','道顿堀'].includes(p.name)).map(p=>({p,km:(kmBetween(a,p)+kmBetween(p,b))/2})).filter(o=>o.km<18).sort((x,y)=>x.km-y.km);
-  const key=options.find(o=>o.p.desc.includes('交通'))?.p.name||options[0]?.p.name||'';
+  const options=[...new Set([opts.hotel,...items.filter(p=>nightPrice(p)!=null),...catalog.filter(p=>p.desc.includes('交通')||['二条城','锦市场','八坂神社','浅草寺','涩谷十字路口','道顿堀'].includes(p.name))].filter(Boolean))].map(p=>({p,km:(kmBetween(a,p)+kmBetween(p,b))/2})).filter(o=>o.km<18).sort((x,y)=>x.km-y.km);
+  const key=options.find(o=>o.p.desc?.includes('交通'))?.p.name||options[0]?.p.name||'';
   if(!areas.has(key))areas.set(key,[]);
   areas.get(key).push({day:groups.indexOf(day)+1,options});
  }
- if(!groups.length)add('p','请先解决行程时间冲突。');
+ if(!groups.length){add('p','请先解决行程时间冲突。');return}
+ add('p','按区域连住预计搬行李 '+[...groups].slice(1).filter((d,i)=>[...areas.values()].some(rows=>rows.some(r=>r.day===i+1)&&!rows.some(r=>r.day===i+2))).length+' 次。');
  for(const [key,rows] of areas){
-  add('h3','第 '+rows.map(r=>r.day).join('、')+' 天');
+  add('h3','第 '+rows.map(r=>(groups[r.day-1].offset??r.day-1)+1).join('、')+' 天');
   if(!key){add('p','附近暂无内置参考点，请围绕每日首末站核对交通。');continue}
   const scores=rows[0].options.map(({p})=>{
    const values=rows.map(r=>r.options.find(o=>o.p===p)?.km);
    return {p,avg:values.reduce((a,b)=>a+b,0)/values.length};
-  }).filter(o=>Number.isFinite(o.avg)).sort((a,b)=>a.avg-b.avg);
+  }).filter(o=>Number.isFinite(o.avg)).sort((a,b)=>lodgingScore(a,opts)-lodgingScore(b,opts));
   for(const {p,avg} of scores.slice(0,3)){
    button(p.name+'周边 · 平均单程 '+avg.toFixed(1)+' km ↗',()=>{sheet.close();focus(p)},content,'openTrip');
+   lodgingInfo(p,opts,groups,rows);
   }
  }
 }
@@ -95,7 +103,7 @@ function drawDay(day,d,color,previous){
    link.target='_blank';link.rel='noopener noreferrer';
   }
  }
- const head=button('第 '+(d+1)+' 天 '+(day.date||''),()=>frame(group),list,'day dayTitle');
+ const head=button('第 '+((day.offset??d)+1)+' 天 '+(day.date||''),()=>frame(group),list,'day dayTitle');
  head.style.color=color;
  day.warnings?.forEach(w=>add('div',w,list,'concerns'));
  add('span',group.length+' 站 · '+day.km.toFixed(1)+' km　↗',head);
@@ -106,21 +114,23 @@ function decorateStop(row,stop,color){
  timing.style.color=color;add('small',clock(stop.end),timing);
  row.firstChild.prepend(timing);row.classList.add('scheduled');
  const desc=row.querySelector('.place > span:last-child small');
- desc.textContent=[stop.locked?'锁定':stop.at!=null?'预约':null,stop.minutes+' 分钟',stop.priority===3?'必去':null,stop.p.votes?desc.textContent:null].filter(Boolean).join(' · ');
+ desc.textContent=[stop.meet?'全员会合':stop.who?.length?stop.who.map(label).join('、'):null,stop.locked?'锁定':stop.at!=null?'预约':null,stop.minutes+' 分钟',stop.priority===3?'必去':null,stop.p.votes?desc.textContent:null].filter(Boolean).join(' · ');
  if(stop.meal||stop.leg||stop.free){
-  const line=add('div',[stop.leg?stop.leg.toFixed(1)+' km':null,stop.meal?'用餐留白 60 分钟':null,stop.free?'自由活动 '+stop.free+' 分钟':null].filter(Boolean).join(' · '),$('list'),'between');
+  const line=add('div',[stop.leg?stop.leg.toFixed(1)+' km':null,stop.ride?stop.ride.time+' 分钟 · 换乘 '+stop.ride.changes+' 次 · '+stop.ride.fare+' 日元（手填）':null,stop.meal?'用餐留白 60 分钟':null,stop.free?'自由活动 '+stop.free+' 分钟':null].filter(Boolean).join(' · '),$('list'),'between');
   row.before(line);
  }
+ if(trip)button('攻略',()=>guides(stop.p.id),row,'guideLink');
  if(stop.notes.length)add('div',stop.notes.join(' · '),$('list'),'concerns');
 }
 function extras(day){
  const options=RoamPlan.suggestions(day,catalog,trip?.places||items,kmBetween);
- if(!options.length)return;
+
  const details=add('details','',$('list'),'along');
- add('summary','顺路看看 · '+options.length+' 处',details);
+ add('summary','顺路看看 · '+options.length+' 处推荐及附近搜索',details);
  add('small','来自内置地点库，点开地图后可收藏。绕路按直线估算，个人草案新增地点需手动安排。',details);
  options.forEach(({p,after,extra})=>{
   const b=button(p.name+'　+'+extra.toFixed(1)+' km',()=>focus(p),details);
-  add('small',after.name+'之后 · '+p.desc,b);
+  add('small',after.name+'之后 · '+p.desc+' · 约 '+(p.t===3?60:90)+' 分钟',b);
  });
+ nearby(day,details);
 }

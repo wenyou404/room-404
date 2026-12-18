@@ -22,7 +22,8 @@
   const guest=!user;
   if(guest&&a.op!=='preview')a={...a,secret:guestKey(a.op==='join')};
   const plan=['plans','share_plan','withdraw_plan','confirm_plan'].includes(a.op);
-  const rpc=client.rpc(plan?'roam_plan':guest||invite?'roam_link':'roam_trip',{a});
+  const tools=['list_records','save_record','remove_record','get_file','move_pin'].includes(a.op);
+  const rpc=client.rpc(tools?'roam_tools':plan?'roam_plan':guest||invite?'roam_link':'roam_trip',{a});
   if(AbortSignal.timeout&&rpc.abortSignal)rpc.abortSignal(AbortSignal.timeout(15000));
   const {data,error}=await rpc;
   if(error)throw error;

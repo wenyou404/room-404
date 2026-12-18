@@ -2,9 +2,9 @@
 // Only the rendered timetable is shared. Never send the trip object, votes or guest credentials as plan data.
 function snapshotPlan(days,date,start){
  return {date,start,stops:days.flatMap((d,i)=>d.stops.map((s,n)=>({
-  id:s.p.id,name:s.p.name,ll:s.p.ll,day:i+1,arrive:s.arrive,minutes:s.minutes,
-  free:s.free||0,transfer:n===0?d.transfer||0:0,locked:!!s.locked||s.at!=null,meal:!!s.meal
- }))),warnings:days.flatMap((d,i)=>(d.warnings||[]).map(w=>'第 '+(i+1)+' 天 · '+w))};
+  id:s.p.id,name:s.p.name,ll:s.p.ll,day:(d.offset??i)+1,arrive:s.arrive,minutes:s.minutes,
+  who:s.who||[],meet:!!s.meet,jp:typeof japaneseName==='function'?japaneseName(s.p):'',free:s.free||0,transfer:n===0?d.transfer||0:0,locked:!!s.locked||s.at!=null,meal:!!s.meal
+ }))),warnings:days.flatMap((d,i)=>(d.warnings||[]).map(w=>'第 '+((d.offset??i)+1)+' 天 · '+w))};
 }
 function compareRoutes(before,after,clock){
  if(!before)return [];
@@ -22,6 +22,8 @@ function compareRoutes(before,after,clock){
   for(const [field,title] of [['minutes','停留'],['free','留白'],['transfer','交通']]){
    if(was[field]!==s[field])details.push(title+' '+was[field]+' → '+s[field]+' 分钟');
   }
+  if((was.who||[]).join()!==(s.who||[]).join())details.push('同行人有调整');
+  if(!!was.meet!==!!s.meet)details.push(s.meet?'设为会合点':'取消会合');
   if(was.locked!==s.locked)details.push(s.locked?'已锁定':'取消锁定');
   if(was.meal!==s.meal)details.push(s.meal?'增加午餐时间':'取消午餐留白');
   if(details.length)changes.push(s.name+' · '+details.join('，'));
@@ -104,12 +106,16 @@ async function openBoard(candidate=null){
   if(omitted.length)add('div','未安排：'+omitted.map(p=>p.name).join('、'),content,'concerns');
   if(missing.length)add('div','已移出清单：'+missing.map(s=>s.name).join('、')+'。保留原路线供参考。',content,'concerns');
   for(const msg of plan.warnings||[])add('div',msg,content,'concerns');
+  button('在地图查看路线',()=>showPlanMap(plan,()=>detail(record,kind)),content,'openTrip');
+  if(confirmed)button('进入出行模式',()=>today(record),content,'openTrip');
   let prev;
   for(const s of plan.stops){
    if(prev?.day!==s.day){
-    add('h3','第 '+s.day+' 天 '+scheduleDate(plan.date,s.day));
+    add('h3','第 '+s.day+' 天 '+scheduleDate(plan.date,s.day-1));
     if(s.transfer)add('p','交通预留 '+s.transfer+' 分钟');
    }
+   if(s.meet)add('strong','全员会合');
+   if(s.who?.length)add('p','同行 · '+s.who.map(label).join('、'));
    if(s.meal)add('p','午餐留白 60 分钟');
    if(s.free)add('p','自由活动 '+s.free+' 分钟');
    const line=add('div','',content,'entry flex');
@@ -117,6 +123,7 @@ async function openBoard(candidate=null){
    add('small',s.minutes+' 分钟',line);
    const link=add('a','导航 ↗',line);
    link.href='https://maps.apple.com/?daddr='+s.ll.join(',');link.target='_blank';link.rel='noopener noreferrer';
+   button('攻略',()=>guides(s.id),line);
    prev=s;
   }
   add('p','时间来自分享时的估算。确认版保留当时的地点和时刻，不随收藏变化自动重排。');

@@ -1,5 +1,5 @@
 'use strict';
-// Shared trips use the existing account session. No shared data goes into localStorage.
+// Shared trips use the existing account session. The trip snapshot stays in memory. Today caches the selected route separately.
 const sheet=$('sheet'),content=$('content'),filter=$('filter');
 const animals=['🦆','🐻','🐸','🐧','🦝','🐱','🐰','🦊'];
 const levels=['必去','想去','顺路','随缘'];
@@ -46,11 +46,12 @@ function inputForm(title,placeholder,value,max,fn){
  form.onsubmit=e=>{e.preventDefault();if(field.value.trim())fn(field.value.trim())};
 }
 function exitTrip(){
- generation++;trip=null;snapshot='';filter.replaceChildren();$('crew').hidden=true;
+ clearTripTools();generation++;trip=null;snapshot='';filter.replaceChildren();$('crew').hidden=true;
  query.value='';dismiss();sheet.close();sample=false;load();
 }
 window.addEventListener('room-session',e=>{
  if(actor===e.detail)return;
+ if(trip)clearTripTools();
  actor=e.detail;generation++;
  if(trip)exitTrip();else sheet.close();
 });
@@ -84,8 +85,8 @@ function applyFilter(){
 filter.onchange=()=>{applyFilter();frame()};
 function showTrip(data,initial){
  if(initial){
-  generation++;sheet.close();dismiss();query.value='';sample=false;daily=false;
-  $('crew').hidden=false;$('heading').textContent=data.name;
+  clearTripTools();generation++;sheet.close();dismiss();query.value='';sample=false;daily=false;
+  $('toolbelt').hidden=false;$('crew').hidden=false;$('heading').textContent=data.name;
   $('mode').textContent='本机清单';layer(true);
  }
  const old=initial?'':filter.value;
@@ -206,7 +207,14 @@ function previewImport(){
   const l=add('label',''),c=add('input','',l);c.type='checkbox';l.append(' '+p.name);return c;
  });
  button('导入所选地点',()=>{
-  const batch=local.filter((_,i)=>choices[i].checked).map(({name,ll,t,desc})=>({name,ll,t,desc}));
+  const batch=[];
+  for(const [i,p] of local.entries()){
+   if(!choices[i].checked)continue;
+   const known=p.sourceId&&trip.places.find(q=>q.votes.some(v=>v.details?.['地图标识']===p.sourceId));
+   const near=!known&&trip.places.find(q=>q.name===p.name&&map.distance(q.ll,p.ll)<250);
+   const {name,ll,t,desc}=known||(near&&confirm(p.name+' 附近已有同名地点，合并到已有收藏？')?near:p);
+   batch.push({name,ll,t,desc,details:p.sourceId?{'地图标识':p.sourceId}:{}});
+  }
   if(!batch.length)return warn('请先选择地点');
   write('import',{batch},saved);
  },content,'green');
@@ -218,6 +226,10 @@ async function saved(){
 function editWish(place){
  map.closePopup();
  let p=place;
+ if(!p.id&&p.sourceId){
+  const known=trip.places.find(x=>x.votes.some(v=>v.details?.['地图标识']===p.sourceId));
+  if(known)p=known;
+ }
  if(!p.id){
   const near=trip.places.find(q=>q.name===p.name&&map.distance(p.ll,q.ll)<250);
   if(near&&confirm('附近已有同名地点，加入它的共同收藏？'))p=near;
@@ -243,9 +255,14 @@ function editWish(place){
   const f=add('input','',add('label',k,parent));f.type=type;f.maxLength=max;f.value=value;return f;
  }
  const fields=add('details','',form);add('summary','＋ 补充地点资料',fields);
- for(const key of ['备注','地点类型','地址','停留时长','营业时间与休息日','门票','预约时间','攻略链接','图片链接']){
+ for(const key of ['备注','日文名','地点类型','地址','停留时长','营业时间与休息日','门票','预约时间','休息日','摄影时刻','每晚房价','攻略链接','图片链接']){
   inputs[key]=field(key==='备注'?form:fields,key,key.endsWith('链接')?'url':'text',my?.details[key]||'');
  }
+ inputs['预约时间'].placeholder='2027-04-01 14:00 或 14:00';
+ inputs['休息日'].placeholder='周一 周二 2027-04-05';
+ inputs['摄影时刻'].placeholder='16:30';
+ inputs['营业时间与休息日'].placeholder='09:00-17:00，休息日另填';
+ inputs['门票'].placeholder=inputs['每晚房价'].placeholder='日元，填写数字';
  let lat,lng;
  if(!p.id){
   lat=field(fields,'纬度','number',p.ll[0]);lng=field(fields,'经度','number',p.ll[1]);
@@ -256,6 +273,8 @@ function editWish(place){
  form.onsubmit=e=>{
   e.preventDefault();
   const details={};
+  const sourceId=p.sourceId||p.votes?.find(v=>v.details?.['地图标识'])?.details['地图标识'];
+  if(sourceId)details['地图标识']=sourceId;
   for(const [k,f] of Object.entries(inputs)){
    if(!f.value.trim())continue;
    if(f.type==='url'&&!/^https?:\/\//i.test(f.value))return warn('请输入 http 或 https 链接');
@@ -269,6 +288,8 @@ function editWish(place){
   write('unwish',{place:p.id,rev:my.rev},saved);
  },content,'danger');
  if(p.id){
+  button('关联攻略',()=>guides(p.id));
+  if(trip.owner)button('修正地图坐标',()=>movePin(p));
   add('h3','旅伴留言');
   p.notes.forEach(n=>add('p',label(n.user)+' · '+n.body));
   const post=add('form','',content,'flex'),msg=add('input','',post);

@@ -12,16 +12,19 @@ const japanSearch=(()=>{
   const desc=[...new Set([p.state,p.city,p.district,p.street].filter(s=>s&&s!==name))].join(' · ').slice(0,120);
   return {name,ll:[lat,lon],t,desc:desc||'日本 · OpenStreetMap',sourceId:'osm:'+p.osm_type+p.osm_id};
  }
- async function lookup(term){
+ async function lookup(term,center){
   cancel();
-  const key=term.normalize('NFKC').trim();
+  const q=term.normalize('NFKC').trim(),key=JSON.stringify([q,center]);
   if(cache.has(key))return cache.get(key);
   if(Date.now()-last<1200)throw Error('slow');
   last=Date.now();const controller=current=new AbortController();
   const timer=setTimeout(()=>controller.abort('timeout'),12000);
   try{
    const url=new URL('https://photon.komoot.io/api/');
-   url.search=new URLSearchParams({q:key,limit:12,bbox:'122,20,154,46'});
+   url.search=new URLSearchParams({q,limit:15,bbox:center?[center[1]-.04,center[0]-.03,center[1]+.04,center[0]+.03].join(','):'122,20,154,46'});
+   if(center&&q==='レストラン'){
+    url.searchParams.set('q','restaurant');url.searchParams.set('osm_tag','amenity:restaurant');
+   }
    const r=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'origin'});
    if(!r.ok)throw Error('network');
    const {features}=await r.json();
@@ -59,5 +62,5 @@ const japanSearch=(()=>{
   const source=add('a','Photon · © OpenStreetMap contributors',region);
   source.href='https://www.openstreetmap.org/copyright';source.target='_blank';source.rel='noopener noreferrer';
  }
- return {offer,cancel};
+ return {offer,cancel,lookup};
 })();

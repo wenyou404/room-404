@@ -116,6 +116,7 @@ function focus(p){
  box.innerHTML=`<b>${esc(p.name)}</b>${esc(p.desc)}<a target="_blank" rel="noopener noreferrer" href="https://maps.apple.com/?daddr=${p.ll.join(',')}">Apple 地图导航 ↗</a><button class="green">${current?'移出清单':'＋ 加入想去清单'}</button>`;
  if(trip)box.querySelector('button').textContent=current?'查看意愿与留言':'＋ 加入旅行';
  box.querySelector('button').onclick=()=>toggle(p);
+ if(trip&&current)button('查看关联攻略',()=>{map.closePopup();guides(p.id)},box);
  popup(p.ll,box,current);
  const row=$('row'+items.indexOf(p));
  if(row){row.classList.add('selected');row.scrollIntoView({block:'nearest'})}
@@ -149,9 +150,11 @@ function render(){
   const color=['#34843e','#ed7534','#556bcd','#b84998'][d%4];
   if(daily){
    drawDay(schedule[d],d,color,schedule[d-1]);
-   const path=group.map(p=>p.ll);
+   for(const path of pathsFor(schedule[d].stops.map(s=>({...s,ll:s.p.ll})))){
+
    L.polyline(path,{color:'white',weight:8,interactive:false}).addTo(pins);
    L.polyline(path,{color,weight:5,dashArray:'8 10',interactive:false}).addTo(pins);
+   }
   }
   group.forEach((p,n)=>{
    const i=items.indexOf(p),row=document.createElement('div');
