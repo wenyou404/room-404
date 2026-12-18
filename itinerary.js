@@ -12,8 +12,9 @@ function replan(mode,start,limit=preferences().limit){
  render();frame();$('list').scrollTop=0;
 }
 function routeHeader(){
+ const items=routePoints();
  const list=$('list'),{mode,start,limit}=preferences();
- const options=strategy();
+ const options=strategy();options.legs={...options.legs,...foot};
  const plans=RoamPlan.modes.map((_,i)=>RoamPlan.plan(items,kmBetween,i,start,limit,options));
  const auto=plans[mode],pace=RoamPlan.modes[mode];
  const choices=add('div','',list,'paces');
@@ -40,7 +41,7 @@ function routeHeader(){
  if(trip&&items.length>1)button('交通对比',()=>compareLegs(result.days),list.querySelector('.draftTools'));
  button('住宿选区',()=>lodging(result.days),bar);
  button('说明',()=>rules(),bar);
- add('div',(draft?'个人草案 · '+result.days.length+' 天 · ':limit?'已排 '+result.days.length+' 天 · ':'')+'建议每天最多 '+pace.limit+' 站 · '+RoamPlan.clock(pace.end)+' 前结束 · 直线估算',list,'routeMeta');
+ add('div',(draft?'个人草案 · '+result.days.length+' 天 · ':limit?'已排 '+result.days.length+' 天 · ':'')+'建议每天最多 '+pace.limit+' 站 · '+RoamPlan.clock(pace.end)+' 前结束 · '+(foot?'步行路网优先':'直线估算'),list,'routeMeta');
  if(result.issues.length){
   const box=add('div','',list,'concerns');
   add('strong','* 有 '+result.issues.length+' 站未安排，请调整天数或时间',box);
@@ -49,7 +50,8 @@ function routeHeader(){
  const date=draft?draft.date:options.date;
  if(!date&&result.days.some(d=>d.stops.some(s=>s.date||s.closed)))add('div','请设置首日日期，以核对预约日期和休息日。',list,'concerns');
  result.days.forEach((day,i)=>day.date=scheduleDate(date,day.offset??i));
- if(trip&&!filter.value&&result.days.length){
+ hybridButtons(result,list.querySelector('.draftTools'));
+ if(!subset&&trip&&!filter.value&&result.days.length){
   button('分享这份路线',()=>openBoard(snapshotPlan(result.days,date||'',start)),list.querySelector('.draftTools'),'shareRoute');
  }
  return result.days;
@@ -116,7 +118,7 @@ function decorateStop(row,stop,color){
  const desc=row.querySelector('.place > span:last-child small');
  desc.textContent=[stop.meet?'全员会合':stop.who?.length?stop.who.map(label).join('、'):null,stop.locked?'锁定':stop.at!=null?'预约':null,stop.minutes+' 分钟',stop.priority===3?'必去':null,stop.p.votes?desc.textContent:null].filter(Boolean).join(' · ');
  if(stop.meal||stop.leg||stop.free){
-  const line=add('div',[stop.leg?stop.leg.toFixed(1)+' km':null,stop.ride?stop.ride.time+' 分钟 · 换乘 '+stop.ride.changes+' 次 · '+stop.ride.fare+'（约定币种，手填）':null,stop.meal?'用餐留白 60 分钟':null,stop.free?'自由活动 '+stop.free+' 分钟':null].filter(Boolean).join(' · '),$('list'),'between');
+  const line=add('div',[stop.leg?stop.leg.toFixed(1)+' km':null,stop.ride?.km!=null?'步行 '+stop.ride.time+' 分钟':stop.ride?stop.ride.time+' 分钟 · 换乘 '+stop.ride.changes+' 次 · '+stop.ride.fare+'（约定币种，手填）':null,stop.meal?'用餐留白 60 分钟':null,stop.free?'自由活动 '+stop.free+' 分钟':null].filter(Boolean).join(' · '),$('list'),'between');
   row.before(line);
  }
  if(trip)button('攻略',()=>guides(stop.p.id),row,'guideLink');

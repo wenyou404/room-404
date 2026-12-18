@@ -29,6 +29,7 @@
   if(error)throw error;
   return data;
  };
+ if(roaming)window.requestRoamAI=route=>client.functions.invoke('roam-ai',{body:{route,confirm:true}});
  let user=null;
  client.auth.onAuthStateChange((event,session)=>{
    const next=session?.user??null;

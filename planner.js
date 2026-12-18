@@ -66,8 +66,8 @@ const RoamPlan=(()=>{
    const stops=[];
    for(const s of order){
     const prev=stops.at(-1),leg=prev?distance(prev.p,s.p):0;
-    km+=leg;
-    const ride=prev&&opt.legs?.[JSON.stringify([prev.p.id,s.p.id])];
+    const ride=prev&&(opt.legs?.[JSON.stringify([prev.p.id,s.p.id])]||opt.legs?.[JSON.stringify([prev.p.ll,s.p.ll])]);
+    km+=ride?.km??leg;
     const gap=prev?pace.buffer+(ride?.time??travel(leg)):0;
     let arrive=Math.max(time+gap,s.open);
     const meal=!lunch&&!!prev&&arrive>=690&&s.p.t!==3;
@@ -79,13 +79,13 @@ const RoamPlan=(()=>{
     if(s.p.t===3&&arrive>=660&&arrive<=840)lunch=true;
     time=arrive+s.minutes;
     if(time>Math.min(pace.end,s.close))return null;
-    stops.push({...s,arrive,end:time,leg,meal,ride});
+    stops.push({...s,arrive,end:time,leg:ride?.km??leg,meal,ride});
    }
    const food=stops.reduce((n,s)=>n+(s.p.t===3&&(s.arrive<660||s.arrive>840)?3:0),0);
    const walk=stops.reduce((n,s)=>n+(s.ride?s.ride.walk/16:s.leg<=1.2?s.leg:0),0);
    const changes=stops.reduce((n,s)=>n+(s.ride?.changes||0),0);
    const fare=stops.reduce((n,s)=>n+(s.ride?.fare||0),0);
-   const rides=stops.filter(s=>s.leg>1.2).length;
+   const rides=stops.filter(s=>s.ride?.km==null&&s.leg>1.2).length;
    const light=stops.reduce((n,s)=>n+(s.photo!=null?Math.abs(s.arrive-s.photo)/12:0),0);
    const hub=opt.hotel||origin;
    const access=hub?distance(hub,stops[0].p)+(opt.hotel?distance(hub,stops.at(-1).p):0):0;
@@ -195,11 +195,12 @@ const RoamPlan=(()=>{
   let end=start+transfer,km=0,lunch=false;
   for(const entry of group.entries){
    const s=describe(entry.p),prev=stops.at(-1);
-   const leg=prev?distance(prev.p,s.p):0;
+   const ride=prev&&(group.legs?.[JSON.stringify([prev.p.id,s.p.id])]||group.legs?.[JSON.stringify([prev.p.ll,s.p.ll])]);
+   const leg=ride?.km??(prev?distance(prev.p,s.p):0);
    km+=leg;
    const free=entry.free||0,minutes=entry.minutes??s.minutes;
    const lock=entry.lock??s.at;
-   const ride=prev&&group.legs?.[JSON.stringify([prev.p.id,s.p.id])];
+
    const ready=end+(prev?pace.buffer+(ride?.time??travel(leg)):0)+free;
    const meal=!!prev&&!lunch&&s.p.t!==3&&ready>=690&&ready<840&&
     (lock==null||ready+60<=lock);

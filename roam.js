@@ -106,7 +106,7 @@ function layer(real,city=illustration(items)){
  $('layer').ariaLabel=$('layer').lastElementChild.textContent;
  $('hint').textContent=real?'点地图添加地点':activeCity.name+'插画示意图 · 点空白处切换街道图';
 }
-function frame(group=items){
+function frame(group=daily?routePoints():items){
  if(!group.length){
   if(!sample&&!street)layer(true);
   if(street)map.setView([23,15],2);else layer(false);
@@ -129,6 +129,7 @@ $('minus').onclick=()=>map.zoomOut(.6);
 $('fit').onclick=()=>frame();
 function key(){return 'roam-v1-'+(sample?demoKey():'personal')}
 function load(){
+ clearPlanning();
  items=sample?demoPoints():[];
  try{items=JSON.parse(localStorage.getItem(key()))??items}catch{}
  $('mode').textContent=sample?'使用我的清单':'查看城市示例';
@@ -138,6 +139,7 @@ function load(){
 }
 $('mode').onclick=()=>{if(trip){exitTrip();return}dismiss();sample=!sample;load();say(sample?'正在查看示例清单':'已切换到我的清单，仅保存在当前浏览器')};
 function save(){
+ subset=null;foot=null;
  try{localStorage.setItem(key(),JSON.stringify(items))}catch{say('保存失败，仅本页有效')}
  if(!items.length)daily=false;
  if(!street)layer(!illustration(items));else if(illustration(items))layer(true);
@@ -188,6 +190,10 @@ function render(){
  $('count').textContent=items.length;
  $('wishlist').classList.toggle('active',!daily);$('plan').classList.toggle('active',daily);
  $('primary').innerHTML='<i>'+icon(daily?'fit':items.length?'stars':'search')+'</i>'+(daily?'查看全部路线':items.length?'帮我规划路线':'搜索想去的地方');
+ if(!daily&&items.length){
+  const pick=document.createElement('button');pick.className='pickRoute';pick.onclick=pickStops;
+  pick.textContent=subset?'修改勾选 · '+routePoints().length+' 站':'勾选地点规划';$('list').append(pick);
+ }
  const schedule=daily?routeHeader():[];
  document.querySelector('aside').classList.toggle('planning',daily);
  days=daily?schedule.map(day=>day.stops.map(s=>s.p)):[items];

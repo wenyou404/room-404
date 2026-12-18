@@ -78,14 +78,15 @@ async function write(op,params,after){
 function applyFilter(){
  const f=filter.value;
  items=trip.places.filter(p=>!f||(f==='shared'?p.votes.length>1:p.votes.some(v=>v.user===f)));
+ if(subset&&!routePoints().length){subset=null;daily=false}
  if(!items.length)daily=false;
  render();
  if(f&&!items.length)$('list').innerHTML='<p>没有符合筛选条件的地点，试试全部旅伴。</p>';
 }
-filter.onchange=()=>{applyFilter();frame()};
+filter.onchange=()=>{clearPlanning();applyFilter();frame()};
 function showTrip(data,initial){
  if(initial){
-  clearTripTools();generation++;sheet.close();dismiss();query.value='';sample=false;daily=false;
+  clearPlanning();clearTripTools();generation++;sheet.close();dismiss();query.value='';sample=false;daily=false;
   $('toolbelt').hidden=false;$('crew').hidden=false;$('heading').textContent=data.name;
   $('mode').textContent='本机清单';$('atlas').hidden=true;$('sample').hidden=false;
  }

@@ -222,3 +222,7 @@ dialog a{justify-content:flex-start;color:#3b7a34;margin:10px 0}
 #hero [hidden]{display:none}
 #atlas:focus-visible{outline:3px solid #f4ac48}
 @media(max-width:760px){#atlas{order:2;font-size:12px;padding:3px 5px}}
+.pickRoute{width:100%;border-radius:14px;background:#e7f5cf;color:#316431;padding:10px;box-shadow:0 3px #bfdc99;margin:5px 0 10px}
+.pickList label{padding:10px;background:#f3f7ea;border-radius:12px}
+.pickList label:has(:checked){background:#d9f5ba}
+.draftTools .aiPlan{background:#fff0be;color:#765118}

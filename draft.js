@@ -1,7 +1,7 @@
 'use strict';
 // Persist only ordering keys and local timing overrides, never a copy of a shared trip.
 const draftId=p=>p.id||p.sourceId||JSON.stringify([p.name,p.ll]);
-function draftKey(){return preferenceKey()+'-timeline-'+(trip?filter.value:'')}
+function draftKey(){return preferenceKey()+(subset?'-subset-'+JSON.stringify([...subset].sort()):'')+'-timeline-'+(trip?filter.value:'')}
 function readDraft(){
  try{return JSON.parse(localStorage.getItem(draftKey()))||{}}catch{return {}}
 }
@@ -43,10 +43,10 @@ function timingDraft(auto,settings,points,dist,prefs){
 function editor(auto){
  const key=draftKey(),pref=preferences();
  const saved=readDraft().current;
- const fingerprint=()=>JSON.stringify(items.map(p=>[draftId(p),p.votes?.map(v=>v.rev)]));
+ const fingerprint=()=>JSON.stringify(routePoints().map(p=>[draftId(p),p.votes?.map(v=>v.rev)]));
  const initial=fingerprint();
  const base=auto.days.map((d,i)=>({rest:(d.offset??i)-(i?(auto.days[i-1].offset??i-1):-1)-1,entries:d.stops.map(s=>({id:draftId(s.p)}))}));
- const points=new Map(items.map(p=>[draftId(p),p]));
+ const points=new Map(routePoints().map(p=>[draftId(p),p]));
  const draft=structuredClone(saved||{groups:base,date:strategy().date||''});
  const groups=draft.groups;
  groups.forEach(d=>d.entries=d.entries.filter(e=>points.has(e.id)));
@@ -96,7 +96,7 @@ function editor(auto){
   button('优化全程',()=>{
    for(const [i,g] of draft.groups.entries()){
     if(g.entries.length>16||g.entries.length<2)continue;
-    const group={...g,legs:strategy().legs,entries:g.entries.map(e=>({...e,p:points.get(e.id)}))};
+    const group={...g,legs:{...strategy().legs,...foot},entries:g.entries.map(e=>({...e,p:points.get(e.id)}))};
     g.entries=RoamPlan.optimizeDay(group,kmBetween,pref.mode,pref.start,i).entries.map(({p,...e})=>e);
    }
    paint();warn('已逐日尝试缩短路线，保留分组、留白与锁定项。每天超过 16 站时请手动调整。');
@@ -117,7 +117,7 @@ function editor(auto){
    },head);
    if(i)button('前移一天',()=>{draft.groups.splice(i,1);draft.groups.splice(i-1,0,g);paint()},head);
    if(!g.entries.length)button('移除空白日',()=>{draft.groups.splice(i,1);paint()},head);
-   const group={...g,legs:strategy().legs,date:RoamPlan.dateAt(draft.date,offset),members:trip?.members.map(m=>m.id),entries:g.entries.map(e=>({...e,p:points.get(e.id)}))};
+   const group={...g,legs:{...strategy().legs,...foot},date:RoamPlan.dateAt(draft.date,offset),members:trip?.members.map(m=>m.id),entries:g.entries.map(e=>({...e,p:points.get(e.id)}))};
    const day=RoamPlan.manualDay(group,kmBetween,pref.mode,pref.start,i);
    if(i){
     const prev=draft.groups[i-1].entries.at(-1),first=g.entries[0];
