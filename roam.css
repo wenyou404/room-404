@@ -188,3 +188,13 @@ dialog a{justify-content:flex-start;color:#3b7a34;margin:10px 0}
 #sheet:has(.saveDraft) #notice:not(:empty){position:sticky;bottom:52px;padding:10px;border-radius:10px;background:#fff0cf;z-index:2}
 .editDay>.editHead{flex-wrap:wrap}
 .editDay>.editHead strong{min-width:90px}
+#crew:not([hidden]){gap:5px;flex-wrap:wrap}
+#crew button{padding:7px 8px}
+#crew #board{background:#fff0bc;color:#745420}
+#crew #filter{min-width:78px}
+.draftTools{flex-wrap:wrap}
+.draftTools .shareRoute{background:#ffedaa;color:#704217;box-shadow:0 2px #dfc570}
+.planCard{display:grid;justify-items:start;justify-content:stretch;width:100%;margin:10px 0;text-align:left}
+.planCard small,.planDiff p{font-size:13px}
+.planDiff{margin:14px 0;padding:14px;background:#eef6e3;border-radius:16px}
+#content .entry a{font-size:13px;margin:0}

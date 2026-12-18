@@ -44,6 +44,9 @@ function routeHeader(){
   result.issues.forEach(({p,reason})=>button(p.name+' · '+reason,()=>draft?editor(auto):trip?editWish(p):focus(p),box));
  }
  result.days.forEach((day,i)=>day.date=scheduleDate(draft?.date,i));
+ if(trip&&!filter.value&&result.days.length){
+  button('分享这份路线',()=>openBoard(snapshotPlan(result.days,draft?.date||'',start)),list.querySelector('.draftTools'),'shareRoute');
+ }
  return result.days;
 }
 function rules(){
