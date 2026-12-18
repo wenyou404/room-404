@@ -134,3 +134,31 @@ dialog a{justify-content:flex-start;color:#3b7a34;margin:10px 0}
 .faces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 16px}
 .faces button{font-size:25px;padding:7px;background:#f1f4eb;border:2px solid transparent}
 .faces button[aria-pressed=true]{background:#e5f8c9;border-color:#6db43d;box-shadow:0 3px #69a832;transform:translateY(-2px)}
+.planning #hero{min-height:78px;margin-top:12px}
+.planning #duck{max-width:85px}
+.planning #hero p{display:none}
+.planning h1{font-size:22px}
+.paces,.routeTools,.dayTitle{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.paces button{flex:1;flex-direction:column;gap:0;padding:7px 0;font-size:12px;border:2px solid var(--line);border-radius:16px;color:#617263}
+.paces strong{font-size:17px}
+.paces [aria-pressed=true]{border-color:#79be42;background:#e9f9d3;box-shadow:0 3px #72af3d;color:#2d6b2d}
+.routeTools{margin:15px 0 6px;font-size:13px}
+.routeTools button,.routeTools input{background:#eef4e7;border-radius:10px;padding:6px;font-weight:bold;font-size:12px}
+.routeMeta,.between,.along small{color:#607560;font-weight:500;font-size:12px}
+.dayTitle{width:100%;padding:7px 0}
+.dayTitle span{font-size:13px}
+.scheduled .art{display:none}
+.scheduled .place{font-size:15px;gap:10px}
+.timing{font-size:15px;font-variant-numeric:tabular-nums;flex:none}
+.scheduled .love{padding:5px}
+.between{border-left:2px dashed #c7d6c1;margin-left:17px;padding:4px 0 4px 36px}
+.concerns{padding:9px 12px;background:#fff1ce;border-radius:12px;font-size:13px;color:#8b501b;margin-top:8px}
+.concerns button{text-align:left;padding:5px 0}
+.along{margin-top:7px;background:#eff7e2;border-radius:12px;padding:10px 12px;font-size:13px}
+.along summary{cursor:pointer;font-weight:700}
+.along button{display:block;text-align:left;margin-top:5px}
+.along small{display:block;margin:4px 0}
+@media(max-width:760px){.planning #hero{min-height:0;margin-top:3px}.planning h1{font-size:17px}aside.planning{height:52%}.planning .paces button{flex-direction:row;gap:5px}.paces strong{font-size:14px}.planning nav button{padding:5px 0}.routeTools{margin-top:9px}}
+.routeTools select{min-width:0;max-width:90px;border:none;background:#eef4e7;color:inherit;font:inherit;padding:5px 2px;border-radius:9px}
+.routeTools label,.routeTools button{white-space:nowrap}
+.routeTools{flex-wrap:wrap;gap:4px}

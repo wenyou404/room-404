@@ -136,33 +136,19 @@ map.on('click',e=>{
  };
  popup(ll,form,false);
 });
-function split(){
- const left=[...items],out=[];
- while(left.length){
-  const day=[left.shift()];
-  while(day.length<3&&left.length){
-   const dist=p=>map.distance(day.at(-1).ll,p.ll);
-   left.sort((a,b)=>dist(a)-dist(b));
-   if(dist(left[0])>12000)break;
-   day.push(left.shift());
-  }
-  out.push(day);
- }
- return out;
-}
 function render(){
  map.closePopup();pins.clearLayers();$('list').replaceChildren();
  $('count').textContent=items.length;
  $('wishlist').classList.toggle('active',!daily);$('plan').classList.toggle('active',daily);
  $('primary').innerHTML='<i>'+icon(daily?'fit':items.length?'stars':'search')+'</i>'+(daily?'查看全部路线':items.length?'帮我规划路线':'搜索想去的地方');
- days=daily?split():[items];
+ const schedule=daily?routeHeader():[];
+ document.querySelector('aside').classList.toggle('planning',daily);
+ days=daily?schedule.map(day=>day.stops.map(s=>s.p)):[items];
  if(!items.length)$('list').innerHTML='<p>搜一个地名，或在街道地图上点一下，收藏第一个想去的地方。</p>';
- if(daily)$('list').innerHTML='<p>按直线距离就近分组，每天最多 3 站。虚线仅表示顺序，未核对交通和营业时间。</p>';
  days.forEach((group,d)=>{
   const color=['#34843e','#ed7534','#556bcd','#b84998'][d%4];
   if(daily){
-   const day=document.createElement('button');day.className='day';day.style.color=color;
-   day.textContent='Day '+(d+1)+' · '+group.length+' 站　↗';day.onclick=()=>frame(group);$('list').append(day);
+   drawDay(schedule[d],d,color,schedule[d-1]);
    const path=group.map(p=>p.ll);
    L.polyline(path,{color:'white',weight:8,interactive:false}).addTo(pins);
    L.polyline(path,{color,weight:5,dashArray:'8 10',interactive:false}).addTo(pins);
@@ -173,17 +159,19 @@ function render(){
    row.innerHTML=`<button class="place">${art(p.t)}<span>${daily?n+1+'. ':''}${esc(p.name)}<small>${esc(p.desc)}</small></span></button><button class="love" aria-label="移出清单"><i>${icon('heart')}</i></button>`;
    row.firstChild.onclick=()=>focus(p);row.lastChild.onclick=()=>toggle(p);$('list').append(row);
    if(trip)decorateRow(row,p);
+   if(daily)decorateStop(row,schedule[d].stops[n],color);
    const html=`<div class="pin">${trip?badge(p):''}${art(p.t)}${daily?'<em style="background:'+color+'">'+(n+1)+'</em>':''}<strong>${esc(p.name)}</strong></div>`;
    L.marker(p.ll,{title:p.name,icon:L.divIcon({className:'spot',html,iconSize:[56,84],iconAnchor:[28,small.matches?46:62]})}).on('click',()=>focus(p)).addTo(pins);
   });
+  if(daily)extras(schedule[d]);
  });
  if(sample){
   const reset=document.createElement('button');reset.textContent='恢复初始示例';reset.className='day';
   reset.onclick=()=>{items=catalog.slice(0,6);daily=false;layer(false);save();frame()};$('list').append(reset);
  }
 }
-$('wishlist').onclick=()=>{daily=false;render();frame()};
-$('plan').onclick=()=>{if(!items.length)return say('先收藏一个地点吧');daily=true;render();frame();bounce()};
+$('wishlist').onclick=()=>{daily=false;render();$('list').scrollTop=0;frame()};
+$('plan').onclick=()=>{if(!items.length)return say('先收藏一个地点吧');daily=true;render();$('list').scrollTop=0;frame();bounce()};
 $('primary').onclick=()=>{if(!items.length)$('query').focus();else if(daily)frame();else $('plan').click()};
 const results=$('results'),query=$('query');
 function dismiss(){results.hidden=true;results.replaceChildren()}
