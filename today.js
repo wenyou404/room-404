@@ -144,6 +144,9 @@ async function today(record=null,chosen=0){
    add('h2',s.name,box);add('p',s.jp||'可在地点资料补充当地名称',box);
    add('p','建议停留 '+s.minutes+' 分钟',box);
    const link=add('a','打开 Apple 地图 ↗',box);link.href='https://maps.apple.com/?daddr='+s.ll.join(',');link.target='_blank';link.rel='noopener noreferrer';
+   if(left[1]&&!offline)button('查到 '+left[1].name+' 的交通',()=>{
+    railSheet(s,left[1],[{offset:day-1,stops:[{p:s,end:s.eta+s.minutes}]}],0,false,null,{date:plan.date,back:()=>today(record,day)});
+   },box,'railLaunch');
    const locate=button('查看直线距离',()=>{
     if(!navigator.geolocation)return warn('无法定位，仍可手动导航。');
     navigator.geolocation.getCurrentPosition(pos=>{locate.textContent='相距 '+kmBetween(s,{ll:[pos.coords.latitude,pos.coords.longitude]}).toFixed(1)+' km'},()=>{locate.textContent='未获取定位，可手动导航'},{timeout:7000});

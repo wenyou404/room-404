@@ -196,13 +196,17 @@ const RoamPlan=(()=>{
   let end=start+transfer,km=0,lunch=false;
   for(const entry of group.entries){
    const s=describe(entry.p),prev=stops.at(-1);
-   const ride=prev&&(group.legs?.[JSON.stringify([prev.p.id,s.p.id])]||group.legs?.[JSON.stringify([prev.p.ll,s.p.ll])]);
+   const t=entry.transit;
+   const valid=t&&prev&&t.from===group.entries[stops.length-1].id&&t.date===group.date&&t.depart>=end&&
+    t.endpoints===JSON.stringify([prev.p.ll,s.p.ll]);
+   if(t&&!valid)warnings.push(s.p.name+' · 原交通方案已失效，请重新查询');
+   const ride=valid?{...t,transit:true,time:t.arrival-t.depart}:prev&&(group.legs?.[JSON.stringify([prev.p.id,s.p.id])]||group.legs?.[JSON.stringify([prev.p.ll,s.p.ll])]);
    const leg=ride?.km??(prev?distance(prev.p,s.p):0);
    km+=leg;
    const free=entry.free||0,minutes=entry.minutes??s.minutes;
    const lock=entry.lock??s.at;
 
-   const ready=end+(prev?pace.buffer+(ride?.time??travel(leg)):0)+free;
+   const ready=(valid?t.arrival:end+(prev?pace.buffer+(ride?.time??travel(leg)):0))+free;
    const meal=!!prev&&!lunch&&s.p.t!==3&&ready>=690&&ready<840&&
     (lock==null||ready+60<=lock);
    const earliest=Math.max(ready+(meal?60:0),s.open);

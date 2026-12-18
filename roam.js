@@ -201,7 +201,7 @@ function render(){
  days.forEach((group,d)=>{
   const color=['#34843e','#ed7534','#556bcd','#b84998'][d%4];
   if(daily){
-   drawDay(schedule[d],d,color,schedule[d-1]);
+   drawDay(schedule[d],d,color,schedule[d-1],schedule);
    for(const path of pathsFor(schedule[d].stops.map(s=>({...s,ll:s.p.ll})))){
 
    L.polyline(path,{color:'white',weight:8,interactive:false}).addTo(pins);
@@ -214,7 +214,7 @@ function render(){
    row.innerHTML=`<button class="place">${art(p.t,p)}<span>${daily?n+1+'. ':''}${esc(p.name)}<small>${esc(p.desc)}</small></span></button><button class="love" aria-label="移出清单"><i>${icon('heart')}</i></button>`;
    row.firstChild.onclick=()=>focus(p);row.lastChild.onclick=()=>toggle(p);$('list').append(row);
    if(trip)decorateRow(row,p);
-   if(daily)decorateStop(row,schedule[d].stops[n],color);
+   if(daily)decorateStop(row,schedule[d].stops[n],color,schedule,d);
    const html=`<div class="pin">${trip?badge(p):''}${art(p.t,p)}${daily?'<em style="background:'+color+'">'+(n+1)+'</em>':''}<strong>${esc(p.name)}</strong></div>`;
    L.marker(p.ll,{title:p.name,icon:L.divIcon({className:'spot',html,iconSize:[56,84],iconAnchor:[28,small.matches?46:62]})}).on('click',()=>focus(p)).addTo(pins);
   });

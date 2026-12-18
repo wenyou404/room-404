@@ -91,8 +91,8 @@ function ledger(shared=false){
   button('刷新账本',()=>ledger(shared));
  });
 }
-function moneyForm(rows,shared,r){
- const d=r?.data||{},original=d.original||d,id=r?.id||crypto.randomUUID();
+function moneyForm(rows,shared,r,prefill){
+ const d=r?.data||prefill||{},original=d.original||d,id=r?.id||crypto.randomUUID();
  modal(shared?'共同记账':'个人记账','moneyForm');
  button('‹ 返回账本',()=>ledger(shared));
  if(d.type!=='settle'){
@@ -127,6 +127,7 @@ function moneyForm(rows,shared,r){
    const users=shared?participants.filter(x=>x.checked).map(x=>x.value):[actor];
    if(!users.length)return warn('请至少选择一位参与人。');
    const data={type:type.value,title:title.value.trim(),category:cat.value,date:date.value,amount:(+amount.value).toFixed(2),currency:currency.value,rate:rate.required?(+rate.value).toFixed(8):'1',place:place.value,estimate:type.value==='actual'?estimate.value:'',users,payer:payer?.value||actor};
+   if(d.legKey)data.legKey=d.legKey;
    // Keep the original quote while storing a compatible CNY total for older clients.
    if(!['CNY','JPY'].includes(data.currency)){
     const total=Finance.cents(data);

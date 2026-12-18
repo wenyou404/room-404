@@ -92,7 +92,7 @@ function lodging(groups){
   }
  }
 }
-function drawDay(day,d,color,previous){
+function drawDay(day,d,color,previous,schedule){
  const list=$('list'),group=day.stops.map(s=>s.p);
  if(previous){
   const jump=kmBetween(previous.stops.at(-1).p,group[0]);
@@ -101,6 +101,7 @@ function drawDay(day,d,color,previous){
    const box=add('div','',list,'concerns');
    add('strong',from.name+' → '+to.name,box);
    add('div','直线 '+jump.toFixed(1)+' km · '+(day.transfer?'已预留 '+day.transfer+' 分钟':'请在编辑行程中预留交通时间'),box);
+   railButton(box,from,to,schedule,d,true);
    const link=add('a','Apple 地图查换乘 ↗',box);
    link.href='https://maps.apple.com/?saddr='+from.ll.join(',')+'&daddr='+to.ll.join(',')+'&dirflg=r';
    link.target='_blank';link.rel='noopener noreferrer';
@@ -112,7 +113,7 @@ function drawDay(day,d,color,previous){
  const total=day.stops.reduce((sum,s)=>sum+(s.from?RoamPlan.transport(s).km:0),0);
  add('span',group.length+' 站'+(day.stops.some(s=>s.approaches)?' · 分组':total?' · 约 '+total.toFixed(1)+' km':'')+'　↗',head);
 }
-function decorateStop(row,stop,color){
+function decorateStop(row,stop,color,schedule,d){
  const clock=RoamPlan.clock;
  const timing=add('span',clock(stop.arrive),row.firstChild,'timing');
  timing.style.color=color;add('small',clock(stop.end),timing);
@@ -130,6 +131,12 @@ function decorateStop(row,stop,color){
    link.target='_blank';link.rel='noopener noreferrer';
    link.title=from.name+' → '+stop.p.name+' · Apple 地图核对';
    if(stop.approaches)add('small','从 '+from.name+' 出发',link);
+   railButton(line,from,stop.p,schedule,d,false,ride);
+   if(ride?.transit){
+    add('strong',mode+' · '+time+' 分钟 ↗',link);
+    add('small',clock(ride.depart)+' → '+clock(ride.arrival)+' · '+(ride.scheduled?'时刻表':'参考估时')+' · '+railPrice(ride.fare)+' · 约 '+km.toFixed(1)+' 公里',link);
+    add('small',ride.via,link);continue;
+   }
    const distance=km<1?Math.round(km*1000)+' 米':km.toFixed(1)+' 公里';
    add('strong',(ride?'':'建议')+mode+' · '+(ride&&!routed?'':'约 ')+time+' 分钟 ↗',link);
    add('small',[source+' '+distance,!routed&&ride?.distance==null?'直线 '+leg.toFixed(1)+' 公里':'',ride&&!routed?'手填 · 换乘 '+ride.changes+' 次 · 费用 '+ride.fare:''].filter(Boolean).join(' · '),link);

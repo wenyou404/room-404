@@ -231,3 +231,12 @@ dialog a{justify-content:flex-start;color:#3b7a34;margin:10px 0}
 .journeyLeg small{font-size:12px;font-weight:500;color:#526952}
 .journeyLeg:hover{background:#dff1d1}
 @media(max-width:760px){.between{padding-left:18px}.journeyLeg strong{font-size:13px}}
+.railLaunch{font-size:12px;color:#256445;background:#e0f2dd;border-radius:16px;padding:6px 12px;margin:3px 5px 5px 0}
+#sheet .railForm{display:flex;align-items:end;flex-wrap:wrap;gap:8px;margin:12px 0}
+#sheet .railForm label{min-width:0;flex:1 1 115px;margin:0;font-size:13px}
+.railResult{line-height:1.55;overflow-wrap:anywhere;font-size:14px}
+.railResult p{margin:10px 0}
+.railCard{padding:12px 14px;border-left:5px solid #378057;border-radius:12px;background:#eff6e8}
+.railCard summary{cursor:pointer;color:#467451}
+.railResult button{margin:4px 4px 4px 0}
+.railResult .railApply{display:block;width:100%;margin:12px 0}
