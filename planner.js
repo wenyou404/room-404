@@ -7,7 +7,7 @@ const RoamPlan=(()=>{
   {label:'均衡',limit:4,buffer:20,end:1140},
   {label:'紧凑',limit:5,buffer:10,end:1200}
  ];
- const clock=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+ const clock=m=>(m>=1440?'次日 ':'')+String(Math.floor(m%1440/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
  const parseTime=s=>{
   const match=String(s).trim().match(/^([01]?\d|2[0-3])[:：]([0-5]\d)$/);
   return match?60*Number(match[1])+Number(match[2]):null;
@@ -117,6 +117,62 @@ const RoamPlan=(()=>{
   }
   return options.sort((a,b)=>a.extra-b.extra).slice(0,2);
  }
- return {plan,clock,modes,parseTime,suggestions};
+ function manualDay(group,distance,mode,start,index){
+  const pace=modes[mode],warnings=[],stops=[];
+  const transfer=index?group.transfer||0:0;
+  let end=start+transfer,km=0,lunch=false;
+  for(const entry of group.entries){
+   const s=describe(entry.p),prev=stops.at(-1);
+   const leg=prev?distance(prev.p,s.p):0;
+   km+=leg;
+   const free=entry.free||0,minutes=entry.minutes??s.minutes;
+   const lock=entry.lock??s.at;
+   const ready=end+(prev?pace.buffer+travel(leg):0)+free;
+   const meal=!!prev&&!lunch&&s.p.t!==3&&ready>=690&&ready<840&&
+    (lock==null||ready+60<=lock);
+   const earliest=Math.max(ready+(meal?60:0),s.open);
+   const arrive=lock??earliest;
+   if(meal||(s.p.t===3&&arrive>=660&&arrive<=840))lunch=true;
+   const warn=msg=>warnings.push(s.p.name+' · '+msg);
+   if(s.conflict)warn('旅伴预约时间不同');
+   if(s.at!=null&&arrive!==s.at)warn('与预约 '+clock(s.at)+' 冲突');
+   if(arrive<earliest)warn('最早可到 '+clock(earliest)+'，请提前出发或减少前序安排');
+   if(leg>15)warn('当天跨区，请核对交通时间');
+   const finish=arrive+minutes;
+   if(finish>s.close)warn('超过营业时段');
+   if(finish>pace.end)warn('超出当日结束时间');
+   end=Math.max(earliest,arrive)+minutes;
+   stops.push({...s,minutes,arrive,end:finish,free,leg,meal,locked:entry.lock!=null});
+  }
+  if(stops.length>pace.limit)warnings.push('超过当前节奏建议的站数');
+  return {stops,km,end,transfer,warnings};
+ }
+ // Leave reservations, user locks and the already completed prefix in their slots.
+ function optimizeDay(group,distance,mode,start,index,prefix=0){
+  const original=manualDay(group,distance,mode,start,index);
+  const allowed=new Set(original.warnings);
+  let best=original,entries=group.entries.slice();
+  const movable=entries.map((e,i)=>i>=prefix&&e.lock==null&&describe(e.p).at==null);
+  // Bounded pair swaps instead of factorial enumeration.
+  for(let pass=0;pass<3;pass++){
+   const before=best;
+   for(let i=prefix;i<entries.length;i++){
+    if(!movable[i])continue;
+    for(let j=i+1;j<entries.length;j++){
+     if(!movable[j])continue;
+     const next=entries.slice();[next[i],next[j]]=[next[j],next[i]];
+     const day=manualDay({...group,entries:next},distance,mode,start,index);
+     if(day.warnings.some(w=>!allowed.has(w)))continue;
+     if(day.warnings.length<best.warnings.length||
+       (day.warnings.length===best.warnings.length&&day.km<best.km-.01&&day.end<=best.end)){
+      best=day;entries=next;
+     }
+    }
+   }
+   if(best===before)break;
+  }
+  return {entries,original,best};
+ }
+ return {plan,clock,modes,parseTime,suggestions,manualDay,optimizeDay};
 })();
 if(typeof module!=='undefined')module.exports=RoamPlan;

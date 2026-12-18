@@ -174,8 +174,9 @@ $('wishlist').onclick=()=>{daily=false;render();$('list').scrollTop=0;frame()};
 $('plan').onclick=()=>{if(!items.length)return say('先收藏一个地点吧');daily=true;render();$('list').scrollTop=0;frame();bounce()};
 $('primary').onclick=()=>{if(!items.length)$('query').focus();else if(daily)frame();else $('plan').click()};
 const results=$('results'),query=$('query');
-function dismiss(){results.hidden=true;results.replaceChildren()}
+function dismiss(){japanSearch.cancel();results.hidden=true;results.replaceChildren()}
 function search(){
+ japanSearch.cancel();
  const term=query.value.trim().toLowerCase();results.hidden=false;results.replaceChildren();
  const matches=[...new Map([...catalog,...(trip?.places||items)].map(p=>[p.ll.join()+p.name,p])).values()].filter(p=>(p.name+p.desc+p.alias).toLowerCase().includes(term));
  for(const p of matches.slice(0,15)){
@@ -188,10 +189,19 @@ function search(){
   const btn=document.createElement('button');btn.type='button';btn.textContent='定位并标记 '+term;
   btn.onclick=()=>{dismiss();query.blur();layer(true);map.setView(pair,16,{animate:false});map.fire('click',{latlng:L.latLng(pair)})};
   results.replaceChildren(btn);
+ }else{
+  japanSearch.offer(query.value.trim(),results,p=>{
+   dismiss();query.blur();query.value='';
+   const known=(trip?.places||items).find(q=>q.sourceId===p.sourceId);
+   if(!street)layer(true);
+   focus(known||p);
+  });
  }
 }
 query.onfocus=query.oninput=search;
-$('finder').onsubmit=e=>{e.preventDefault();search();if(results.children.length===1)results.firstChild.click()};
+$('finder').onsubmit=e=>{e.preventDefault();search();const local=results.querySelectorAll(':scope > button');
+ if(local.length===1)local[0].click();
+ else if(!local.length)results.querySelector('.onlineSearch button')?.click()};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#finder'))dismiss()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()});
 let lastWidth=0;

@@ -162,3 +162,29 @@ dialog a{justify-content:flex-start;color:#3b7a34;margin:10px 0}
 .routeTools select{min-width:0;max-width:90px;border:none;background:#eef4e7;color:inherit;font:inherit;padding:5px 2px;border-radius:9px}
 .routeTools label,.routeTools button{white-space:nowrap}
 .routeTools{flex-wrap:wrap;gap:4px}
+.onlineSearch{padding:6px;border-top:1px solid var(--line)}
+.onlineSearch>button{color:var(--green);background:#edf7db;border-radius:12px;overflow-wrap:anywhere}
+.onlineSearch small,.onlineSearch a{display:block;color:#5b7461;font-size:12px;font-weight:500;padding:3px 0;overflow-wrap:anywhere}
+.onlineSearch a{margin:5px}
+.draftTools,.editHead{display:flex;align-items:center;gap:6px}
+.draftTools{margin:8px 0}
+.draftTools button{font-size:13px;border-radius:12px;padding:7px 11px;background:#edf3e8}
+.draftTools button:first-child{color:#215f29;background:#dcf5bb;box-shadow:0 2px #b0d991}
+.editDay{padding:11px;border:2px solid #daead0;border-radius:18px;margin:14px 0}
+.editHead>strong,.editName{flex:1;min-width:0;text-align:left;justify-content:flex-start}
+.editHead>strong{font-size:15px;color:#37672a}
+.editStop{padding:6px 0;border-top:1px solid var(--line)}
+.editDay>.editHead{margin-bottom:8px}
+.editHead button{font-size:13px;padding:8px 9px}
+.editHead .editName{cursor:grab;background:none;padding-left:0;font-size:14px}
+.editName:before{content:'⠿';color:#819571}
+.editFields{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.editFields label{min-width:0}
+.editFields input,.editFields select{box-sizing:border-box;max-width:100%}
+.dropZone{border:1px dashed #c8ddba;padding:7px;border-radius:12px;text-align:center;color:#59814b;font-size:12px}
+.concerns a{font-size:13px;justify-content:flex-start;padding-top:5px;text-decoration:underline}
+@media(max-width:760px){.dropZone{display:none}.editFields input,.editFields select{font-size:16px}}
+#sheet .saveDraft{position:sticky;bottom:0;z-index:1;box-shadow:0 4px #51a031,0 0 0 6px var(--paper)}
+#sheet:has(.saveDraft) #notice:not(:empty){position:sticky;bottom:52px;padding:10px;border-radius:10px;background:#fff0cf;z-index:2}
+.editDay>.editHead{flex-wrap:wrap}
+.editDay>.editHead strong{min-width:90px}

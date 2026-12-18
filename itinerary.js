@@ -14,7 +14,7 @@ function replan(mode,start,limit=preferences().limit){
 function routeHeader(){
  const list=$('list'),{mode,start,limit}=preferences();
  const plans=RoamPlan.modes.map((_,i)=>RoamPlan.plan(items,kmBetween,i,start,limit));
- const result=plans[mode],pace=RoamPlan.modes[mode];
+ const auto=plans[mode],pace=RoamPlan.modes[mode];
  const choices=add('div','',list,'paces');
  plans.forEach((plan,i)=>{
   const btn=button(RoamPlan.modes[i].label,()=>replan(i,start),choices);
@@ -33,14 +33,17 @@ function routeHeader(){
  max.add(new Option('不限天数','0'));
  for(let n=1;n<=Math.max(14,items.length,limit);n++)max.add(new Option('最多 '+n+' 天',n));
  max.value=String(limit);max.onchange=()=>replan(mode,start,Number(max.value));
+ const draft=draftToolbar(auto);
+ const result=timingDraft(auto,draft,items,kmBetween,{mode,start,limit});
  button('住宿选区',()=>lodging(result.days),bar);
  button('说明',()=>rules(),bar);
- add('div',(limit?'已排 '+result.days.length+' 天 · ':'')+'每天最多 '+pace.limit+' 站 · '+RoamPlan.clock(pace.end)+' 前结束 · 直线估算',list,'routeMeta');
+ add('div',(draft?'个人草案 · '+result.days.length+' 天 · ':limit?'已排 '+result.days.length+' 天 · ':'')+'建议每天最多 '+pace.limit+' 站 · '+RoamPlan.clock(pace.end)+' 前结束 · 直线估算',list,'routeMeta');
  if(result.issues.length){
   const box=add('div','',list,'concerns');
   add('strong','* 有 '+result.issues.length+' 站未安排，请调整天数或时间',box);
-  result.issues.forEach(({p,reason})=>button(p.name+' · '+reason,()=>trip?editWish(p):focus(p),box));
+  result.issues.forEach(({p,reason})=>button(p.name+' · '+reason,()=>draft?editor(auto):trip?editWish(p):focus(p),box));
  }
+ result.days.forEach((day,i)=>day.date=scheduleDate(draft?.date,i));
  return result.days;
 }
 function rules(){
@@ -79,10 +82,19 @@ function drawDay(day,d,color,previous){
  const list=$('list'),group=day.stops.map(s=>s.p);
  if(previous){
   const jump=kmBetween(previous.stops.at(-1).p,group[0]);
-  if(jump>15)add('div','跨区约 '+Math.round(jump)+' km · 另留交通时间',list,'concerns');
+  if(jump>15||day.transfer){
+   const from=previous.stops.at(-1).p,to=group[0];
+   const box=add('div','',list,'concerns');
+   add('strong',from.name+' → '+to.name,box);
+   add('div','直线 '+jump.toFixed(1)+' km · '+(day.transfer?'已预留 '+day.transfer+' 分钟':'请在编辑行程中预留交通时间'),box);
+   const link=add('a','Apple 地图查换乘 ↗',box);
+   link.href='https://maps.apple.com/?saddr='+from.ll.join(',')+'&daddr='+to.ll.join(',')+'&dirflg=r';
+   link.target='_blank';link.rel='noopener noreferrer';
+  }
  }
- const head=button('第 '+(d+1)+' 天',()=>frame(group),list,'day dayTitle');
+ const head=button('第 '+(d+1)+' 天 '+(day.date||''),()=>frame(group),list,'day dayTitle');
  head.style.color=color;
+ day.warnings?.forEach(w=>add('div',w,list,'concerns'));
  add('span',group.length+' 站 · '+day.km.toFixed(1)+' km　↗',head);
 }
 function decorateStop(row,stop,color){
@@ -91,9 +103,9 @@ function decorateStop(row,stop,color){
  timing.style.color=color;add('small',clock(stop.end),timing);
  row.firstChild.prepend(timing);row.classList.add('scheduled');
  const desc=row.querySelector('.place > span:last-child small');
- desc.textContent=[stop.at!=null?'预约':null,stop.minutes+' 分钟',stop.priority===3?'必去':null,stop.p.votes?desc.textContent:null].filter(Boolean).join(' · ');
- if(stop.meal||stop.leg){
-  const line=add('div',[stop.leg?stop.leg.toFixed(1)+' km':null,stop.meal?'用餐留白 60 分钟':null].filter(Boolean).join(' · '),$('list'),'between');
+ desc.textContent=[stop.locked?'锁定':stop.at!=null?'预约':null,stop.minutes+' 分钟',stop.priority===3?'必去':null,stop.p.votes?desc.textContent:null].filter(Boolean).join(' · ');
+ if(stop.meal||stop.leg||stop.free){
+  const line=add('div',[stop.leg?stop.leg.toFixed(1)+' km':null,stop.meal?'用餐留白 60 分钟':null,stop.free?'自由活动 '+stop.free+' 分钟':null].filter(Boolean).join(' · '),$('list'),'between');
   row.before(line);
  }
  if(stop.notes.length)add('div',stop.notes.join(' · '),$('list'),'concerns');
@@ -103,7 +115,7 @@ function extras(day){
  if(!options.length)return;
  const details=add('details','',$('list'),'along');
  add('summary','顺路看看 · '+options.length+' 处',details);
- add('small','来自内置地点库，点开地图后可收藏。绕路按直线估算，加入后会重新分天。',details);
+ add('small','来自内置地点库，点开地图后可收藏。绕路按直线估算，个人草案新增地点需手动安排。',details);
  options.forEach(({p,after,extra})=>{
   const b=button(p.name+'　+'+extra.toFixed(1)+' km',()=>focus(p),details);
   add('small',after.name+'之后 · '+p.desc,b);
