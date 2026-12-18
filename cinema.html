@@ -12,6 +12,9 @@ nav span{color:var(--dim);font-size:13px;margin-left:auto}
 
 @media(max-width:490px){header{gap:4px}header strong{font-size:18px}#manage{padding:7px}} #accountPanel{box-sizing:border-box;color:#fbedd5;background:#15243a;border:1px solid #ffffff30;border-radius:20px;width:min(430px,94vw);padding:26px;font:15px/1.65 'PingFang SC',sans-serif}#accountPanel::backdrop{background:#030812bc}#accountPanel h2{font:28px 'Songti SC',serif;margin:14px 0}#accountPanel p{margin:12px 0;color:#bbc8dc;overflow-wrap:anywhere}#accountPanel input{box-sizing:border-box;font:inherit;color:inherit;background:#0b1628;padding:10px;border:1px solid #ffffff36;border-radius:9px;width:100%;margin:4px 0 14px}#accountPanel button[type=submit]{width:100%;background:#ffd08b;color:#15243a;padding:10px}#exitAccount{float:right;border:0;background:none;font-size:22px;padding:0 6px}#myCinema{color:#ffd08b;padding:8px;display:inline-block;margin-right:8px}#account{margin-left:auto;margin-right:8px}#accountPanel [hidden]{display:none!important}
 @media(max-width:540px){header{flex-wrap:wrap}header #account,header #manage{padding:6px;font-size:13px;margin-right:0}header strong{font-size:16px}header strong small{display:none}}
+.filters{gap:8px}.filters select{min-width:0;max-width:158px}.filters #count{white-space:nowrap}
+@media(min-width:711px){.filters select{flex:1 1 104px}}
+@media(max-width:710px){.filters select{max-width:none;width:42%}}
 </style>
 <main><header><a class="plain" href="./index.html" style="font-size:14px">← Room 404</a><strong>☾ 夜场 <small>MOONLIGHT CINEMA</small></strong><button id="account">登录</button><button id="manage">我的片单 ☰</button></header>
 <nav><button id="explore" aria-pressed="true">✦ 发现新片</button><button id="mine" aria-pressed="false">我的想看</button><span id="hint"></span></nav>
@@ -32,7 +35,7 @@ nav span{color:var(--dim);font-size:13px;margin-left:auto}
 <g id="train"></g><path fill="#091728" d="M0 330L490 392 672 433 920 347V490H0Z"/><g id="trees"></g></svg>
 <div class="ticket"><div class="micro" id="label">今晚放映 · NOW SHOWING</div><div aria-live="polite"><h1 id="title"></h1><div id="meta"></div><div id="tags"></div></div>
 <div class="actions"><button id="draw">⤨　换一部</button><button id="seen">✓ 看过了</button><a id="detail" target="_blank" rel="noreferrer">豆瓣 ↗</a></div></div>
-<div class="filters"><select id="format" aria-label="电影或剧集"><option value="movie">电影</option><option value="tv">电视剧</option><option value="">电影和剧集</option></select><select id="genre" aria-label="类型"><option value="">全部类型</option></select><select id="extra" aria-label="叠加类型"><option value="">＋ 叠加类型</option></select><select id="score" aria-label="豆瓣评分"><option value="0">不限评分</option><option value="7">★ 7 分以上</option><option value="8">★ 8 分以上</option><option value="8.5">★ 8.5 分以上</option><option value="9">★ 9 分以上</option></select><select id="region" aria-label="地区"><option value="">全部地区</option></select><select id="length" aria-label="片长"><option value="0">不限片长</option><option value="90">90 分钟内</option><option value="120">2 小时内</option><option value="150">2.5 小时内</option><option value="-1">超过 2 小时</option></select><button class="plain" id="reset">重置</button><span id="count"></span></div></section>
+<div class="filters"><select id="format" aria-label="电影或剧集"><option value="movie">电影</option><option value="tv">电视剧</option><option value="show">综艺</option><option value="">全部作品</option></select><select id="genre" aria-label="类型"><option value="">全部类型</option></select><select id="extra" aria-label="叠加类型"><option value="">＋ 叠加类型</option></select><select id="score" aria-label="豆瓣评分"><option value="0">不限评分</option><option value="-1">暂无评分</option><option value="6">★ 6 分以上</option><option value="7">★ 7 分以上</option><option value="8">★ 8 分以上</option><option value="8.5">★ 8.5 分以上</option><option value="9">★ 9 分以上</option></select><select id="region" aria-label="地区"><option value="">全部地区</option></select><select id="year" aria-label="年份"><option value="">全部年份</option></select><button class="plain" id="reset">重置</button><span id="count"></span></div></section>
 <footer><span>本轮记录 · 点击回看</span><span id="toast" role="status"></span></footer><div id="recent"></div><footer><span id="syncNote" role="status"></span><button class="plain" id="openHistory">查看看过记录 ↗</button></footer><footer id="stats"></footer>
 <dialog id="library"><div class="flex"><strong>我的片单</strong><button class="plain" id="close">关闭 ×</button></div>
 <p id="summary"></p><div class="actions"><select id="type"><option value="watched">补充看过</option><option value="wish">补充想看</option></select><button id="add">添加片名</button></div>
@@ -146,23 +149,37 @@ function choices(name,values){
  const el=$(name),prev=el.value,counts=new Map();
  for(let v of values)counts.set(v,(counts.get(v)||0)+1);
  el.length=1;
- for(let [v,count] of [...counts].sort((a,b)=>b[1]-a[1]))el.add(new Option(v+' · '+count,v));
+ for(let [v,count] of [...counts].sort((a,b)=>name==='year'?Number(b[0])-Number(a[0]):b[1]-a[1]))el.add(new Option(v+' · '+count,v));
  if(prev&&!counts.has(prev))el.add(new Option(prev+' · 0',prev));
  if(prev)el.value=prev;
 }
+const types={movie:'电影',tv:'电视剧',show:'综艺'};
+const indexed=new Map(catalog.map(x=>[x[1],x]));
+function candidates(){
+ if(exploring)return catalog;
+ const source=remote?.douban||{}, entries=Object.entries(source.wish||{});
+ const titles=new Set(entries.map(([,name])=>name));
+ const rows=entries.map(([sid,t])=>source.subjects?.[sid]||indexed.get(sid)||[t,sid,'',0,[],'',null,'']);
+ for(const t of state.wish){
+  if(titles.has(t))continue;
+  rows.push(catalog.find(x=>norm(x[0])===norm(t))||[t,'','',0,[],'',null,''])
+ }
+ return rows
+}
 function refresh(keep=false){
- 
- const block=new Set([...base,...state.watched.map(norm)]),unique=new Set(),limit=+$('length').value;
+ const block=new Set([...base,...state.watched.map(norm)]),unique=new Set();
+ const cloudNames=new Set(Object.values(remote?.douban?.watched||{}));
+ const manual=new Set(state.watched.filter(t=>!cloudNames.has(t)).map(norm));
+ for(const t of manual){const match=/^#(\d+)\|/.exec(t);if(match)block.add(match[1])}
  if(exploring)for(let t of state.wish)block.add(norm(t));
- const wishIDs=new Map(Object.entries(remote?.douban?.wish||{}).map(([i,t])=>[t,i]));
- const list=exploring?catalog:[...state.wish.map(t=>{const sid=wishIDs.get(t);return catalog.find(x=>sid?x[1]===sid:norm(x[0])===norm(t))||[t,sid||'','',0,[]]})];
- pool=list.filter(x=>{
-  let n=norm(x[0]);
-  if(!n||block.has(n)||block.has(x[1])||unique.has(n))return false;
-  if(exploring){
-   if(($('format').value&&x[5]!==$('format').value)||x[6]<+$('score').value)return false;
-  }else if(limit&&!(limit<0?x[3]>120:x[3]>0&&x[3]<=limit))return false;
-  unique.add(n);return true
+ const min=Number($('score').value);
+ pool=candidates().filter(x=>{
+  const n=norm(x[0]), token=exploring?n:id(x);
+  const privateID=!exploring&&remote?.douban?.wish?.[x[1]];
+  if(!n||(privateID?manual:block).has(n)||block.has(x[1])||unique.has(token))return false;
+  if($('format').value&&x[5]!==$('format').value)return false;
+  if(min===-1?x[6]>0:min>0&&!(x[6]>=min))return false;
+  unique.add(token);return true
  });
  const kinds=items=>items.flatMap(x=>x[4]);
  choices('genre',kinds(pool));
@@ -171,28 +188,29 @@ function refresh(keep=false){
  $('extra').disabled=!$('genre').value;
  if($('extra').disabled)$('extra').selectedIndex=0;
  if($('extra').value)pool=pool.filter(x=>x[4].includes($('extra').value));
- if(exploring){
-  choices('region',pool.flatMap(x=>x[7].split(' ')).filter(Boolean));
-  if($('region').value)pool=pool.filter(x=>x[7].split(' ').includes($('region').value))
- }
+ choices('region',pool.flatMap(x=>(x[7]||'').split(' ')).filter(Boolean));
+ if($('region').value)pool=pool.filter(x=>(x[7]||'').split(' ').includes($('region').value));
+ choices('year',pool.map(x=>String(x[2]||'')).filter(Boolean));
+ if($('year').value)pool=pool.filter(x=>String(x[2])===$('year').value);
  if(keep){
   const valid=new Set(pool.map(id));
   history=history.filter(v=>valid.has(id(v)));queue=queue.filter(v=>valid.has(id(v)));
-  if(movie&&valid.has(id(movie))){show(movie,true);return}
+  if(movie&&valid.has(id(movie))){show(pool.find(v=>id(v)===id(movie)),true);return}
  }else{queue=[];history=[]}
  movie=null;draw()
 }
 function switchMode(flag){
  exploring=flag;
  $('explore').setAttribute('aria-pressed',flag);$('mine').setAttribute('aria-pressed',!flag);
- for(let n of ['format','region','score'])$(n).hidden=!flag;
- $('length').hidden=true;$('genre').hidden=$('extra').hidden=!flag;
- $('hint').textContent=flag?'豆瓣分类精选 · 已过滤已知的看过和想看':'从你添加的作品里抽一部';
+ $('format').querySelector('[value="show"]').hidden=flag;
+ $('score').querySelector('[value="-1"]').hidden=flag;
+ $('hint').textContent=flag?'豆瓣分类精选 · 已过滤已知的看过和想看':'从你的想看里抽取 · 支持组合筛选';
  $('label').textContent=flag?'今晚发现 · DISCOVERY':'今晚放映 · NOW SHOWING';
  resetFilters()
 }
 function resetFilters(){
- for(let n of ['format','genre','extra','length','region','score'])$(n).selectedIndex=0;
+ for(let n of ['format','genre','extra','year','region','score'])$(n).selectedIndex=0;
+ $('format').value=exploring?'movie':'';
  refresh()
 }
 function draw(){
@@ -208,11 +226,11 @@ function show(x,silent=false){
  movie=x;$('detail').hidden=$('seen').hidden=!x;$('draw').disabled=pool.length<2;
  $('draw').textContent=pool.length>1?'⤨　换一部':'没有更多了';
  $('title').textContent=x?x[0]:'这次没抽到';
- $('meta').textContent=x&&x[5]?[x[5]==='tv'?'电视剧':'电影',x[2],x[7],'豆瓣 ★ '+x[6].toFixed(1)].filter(Boolean).join(' · '):x?[x[2]&&x[2]+' 年',x[3]&&x[3]+' 分钟',x[1]?'豆瓣想看':'手动添加'].filter(Boolean).join('　·　'):'点击「我的片单」添加想看的作品，或放宽筛选条件。';
+ $('meta').textContent=x?[types[x[5]]||'类别待补充',x[2]||'年份未知',x[7],x[6]>0?'豆瓣 ★ '+Number(x[6]).toFixed(1):x[5]?'豆瓣暂无评分':'评分未知'].filter(Boolean).join(' · '):'没有符合条件的作品，试试重置筛选或添加想看。';
  $('count').textContent=pool.length+' 部可抽';
  $('tags').replaceChildren();$('recent').replaceChildren();if(history.length===0){$('recent').textContent='换一部后，上一部会留在这里。';$('recent').style.color='var(--dim)'}
  if(!x){if(accountId&&!remote)$('meta').textContent=cloudStatus;return}
- for(let t of x[4]){let el=document.createElement('span');el.textContent=t;$('tags').append(el)}
+ for(let t of x[4].length?x[4]:['类型待补充']){let el=document.createElement('span');el.textContent=t;$('tags').append(el)}
  $('detail').href=x[1]?'https://movie.douban.com/subject/'+x[1]+'/':'https://search.douban.com/movie/subject_search?search_text='+encodeURIComponent(x[0]);
  if(!silent) {state.last=[id(x),...state.last.filter(v=>v!==id(x))].slice(0,20);save()}
  history=[x,...history.filter(v=>id(v)!==id(x))].slice(0,9);
@@ -220,13 +238,12 @@ function show(x,silent=false){
  if(history.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('title').animate([{opacity:.65,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320})
 }
 $('draw').onclick=()=>{const prior=movie;pullLocal();if(movie===prior)draw()};
-for(let n of ['format','genre','extra','length','region','score'])$(n).onchange=()=>{
+for(let n of ['format','genre','extra','year','region','score'])$(n).onchange=()=>{
  if(n==='genre')$('extra').selectedIndex=0;
- if(['genre','extra','format'].includes(n))$('region').selectedIndex=0;
  refresh()
 };
 $('explore').onclick=()=>switchMode(true);$('mine').onclick=()=>switchMode(false);$('reset').onclick=resetFilters;
-$('seen').onclick=()=>{let t=movie[0];state.watched.push(t);$('toast').textContent='已排除《'+t+'》';let b=document.createElement('button');b.textContent='撤销';b.className='plain';b.onclick=()=>{remove('watched',t);$('toast').replaceChildren()};$('toast').append(b);save();refresh(true)};
+$('seen').onclick=()=>{let title=movie[0],t=remote?.douban?.wish?.[movie[1]]?'#'+movie[1]+'|'+title:title;state.watched.push(t);$('toast').textContent='已排除《'+title+'》';let b=document.createElement('button');b.textContent='撤销';b.className='plain';b.onclick=()=>{remove('watched',t);$('toast').replaceChildren()};$('toast').append(b);save();refresh(true)};
 $('stats').textContent='片库来自豆瓣公开分类 · 2026.12 快照 · '+catalog.length+' 部影视作品';
 function remove(k,t){state[k]=state[k].filter(x=>x!==t);save();refresh();render()}
 function render(){
@@ -239,6 +256,7 @@ function render(){
  const fromDouban=accountId&&Object.values(remote?.douban?.[kind]||{}).includes(t);
  if(fromDouban)r.textContent='豆瓣'+(kind==='wish'?'想看':'看过')+' · '+t;
  else if(accountId&&state[kind])r.textContent='个人'+(kind==='wish'?'想看':'看过')+' · '+t;
+ if(kind==='watched'&&/^#\d+\|/.test(t))r.textContent='个人看过 · '+t.split('|').slice(1).join('|');
  if(state[kind]&&!fromDouban){let b=document.createElement('button');b.className='plain';b.textContent='移除';b.onclick=()=>remove(kind,t);r.append(b)}
  $('rows').append(r)
  }}
