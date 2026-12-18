@@ -29,7 +29,11 @@
   if(error)throw error;
   return data;
  };
- if(roaming)window.requestRoamAI=route=>client.functions.invoke('roam-ai',{body:{route,confirm:true}});
+ if(roaming){
+  const settings=document.createElement('button');settings.textContent='AI 服务设置';
+  settings.onclick=()=>{panel.close();aiSettings()};el('logout').before(settings);
+  window.requestRoamAI=body=>client.functions.invoke('roam-ai',{body:user?{...body,account:user.id}:{...body,secret:guestKey(false)}});
+ }
  let user=null;
  client.auth.onAuthStateChange((event,session)=>{
    const next=session?.user??null;

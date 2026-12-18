@@ -99,7 +99,7 @@ function proposalGroups(days,order){
   })};
  });
 }
-function deepPlan(days){
+async function deepPlan(days){
  modal('✨ AI 深度规划','deep');
  const pref=preferences(),opts=strategy(),date=readDraft().current?.date??opts.date??'';
  const points=routePoints(),all=days.flatMap(d=>d.stops);
@@ -144,12 +144,12 @@ function deepPlan(days){
   }catch(e){add('div',e.message+'，未修改原行程。',content,'concerns')}
  };
  if(aiResults.has(key)){add('small','本次页面缓存 · 未再次调用');return show(aiResults.get(key))}
- add('p','仅发送下方行程给 OpenAI，不发送坐标、昵称、笔记或账本。每次最多输出 900 tokens，每位创建者 24 小时最多 3 次，全站 24 小时 5 次、30 天 30 次。');
+ add('p','仅发送下方行程给 OpenAI，不发送坐标、昵称、笔记或账本。每次最多输出 900 tokens，确认后才会扣减次数。共享调用仅使用当前旅行内的地点和日程。');
  add('p',route.join('\n'),content,'paperNote');
  button('复制规划提示词',async()=>{
   try{await navigator.clipboard.writeText('请按天优化以下路线，尊重固定时间和分组会合，给出沿途推荐和交通风险，标明需核实的信息。\n'+route.join('\n'));warn('已复制')}catch{warn('请手动复制行程')}
  });
- if(!trip?.owner)return add('p','付费调用仅向已登录的旅行创建者开放。');
+ if(!actor)return add('p','请登录配置个人 API，或通过邀请加入已授权的旅行。');
  if(route.length>21||JSON.stringify(route).length>2300)return add('p','请缩短行程，最多 20 站。');
  const suspicious=points.filter(locationProblem);
  if(suspicious.length){
@@ -157,13 +157,27 @@ function deepPlan(days){
   button('修改勾选',pickStops);
   return;
  }
+ const scope=trip?.id||null;
+ const info=add('p','正在检查可用额度…');
+ let quote;
+ try{quote=(await requestRoamAI({op:'quote',trip:scope})).data}catch{}
+ if(!info.isConnected||original!==fingerprint())return;
+ if(!quote||quote.error){
+  info.textContent=quote?.error||'无法核对额度，未调用 AI。';
+  if(!guestMode)button('AI 服务设置',()=>aiSettings());
+  return;
+ }
+ info.textContent=(quote.shared?'由本旅行创建者支付':'由我的个人 API 支付')+' · '+quote.model+' · 当前可用 '+quote.remaining+' 次';
+ if(!quote.remaining)return;
+ const stops=days.flatMap((day,i)=>day.stops.map(s=>({id:s.p.id,day:i+1,time:s.arrive,minutes:s.minutes,fixed:!!(s.locked||s.meet||s.date||s.at!=null),group:day.stops.some(x=>x.who?.length)})));
  const go=button('确认调用一次 · 消耗额度',async()=>{
   if(pendingAI.has(key))return warn('这份行程正在生成中');
   if(aiResults.has(key)){go.remove();return show(aiResults.get(key))}
   pendingAI.add(key);go.disabled=true;go.textContent='正在规划…';
   const session=generation;
   try{
-   const {data,error}=await window.requestRoamAI(route);
+   if(original!==fingerprint())return warn('行程已变化，请重新规划');
+   const {data,error}=await window.requestRoamAI({op:'run',trip:scope,confirm:true,shared:quote.shared,model:quote.model,...(quote.shared?{stops}:{route})});
    if(session!==generation)return;
    if(error||!data?.text){if(go.isConnected)warn(data?.error||'服务暂不可用，未自动重试。');return}
    aiResults.set(key,data);

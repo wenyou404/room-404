@@ -186,6 +186,7 @@ $('travel').onclick=home;
 function manage(){
  modal(trip.name,'members');
  if(trip.owner){
+  button('共享 AI 额度',()=>aiSettings(true));
   invitePanel();
   inputForm('邀请 已有账号（可选）','输入朋友的 12 位旅伴码','',12,code=>write('invite',{code},async()=>{await refresh(true);if(sheet.open&&view==='members')manage()}));
  }
