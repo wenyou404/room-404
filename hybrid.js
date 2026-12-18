@@ -39,6 +39,10 @@ function hybridButtons(result,bar){
   walking(points);
  },bar);
  if(result.days.length)button('✨ AI 深度规划',()=>deepPlan(result.days),bar,'aiPlan');
+ for(const p of points){
+  const issue=locationProblem(p);
+  if(issue)button(p.name+' · '+issue,()=>trip?.owner?movePin(p):focus(p),$('list'),'concerns');
+ }
 }
 function walking(points){
  modal('步行路网','walking');
@@ -68,13 +72,77 @@ function walking(points){
   finally{go.disabled=false}
  },content,'green');
 }
+function locationProblem(p){
+ const known=catalog.find(q=>q.name===p.name);
+ if(known&&kmBetween(known,p)>2)return '偏离同名地标 '+kmBetween(known,p).toFixed(1)+' 公里';
+ const town=atlas.find(c=>p.name.startsWith(c.name));
+ if(town&&kmBetween(p,{ll:town.bounds.getCenter()})>60)return '位置远离'+town.name+'，请核对门店和坐标';
+ return '';
+}
+function proposalGroups(days,order){
+ if(!Array.isArray(order)||order.length!==days.length)throw Error('天数与当前路线不符');
+ const all=days.flatMap(d=>d.stops);
+ const ids=order.flat();
+ if(ids.length!==all.length||new Set(ids).size!==all.length||ids.some(n=>!Number.isInteger(n)||n<1||n>all.length))throw Error('方案中有遗漏、重复或未知地点');
+ return days.map((day,i)=>{
+  const seq=order[i];
+  if(!Array.isArray(seq)||!seq.length)throw Error('方案包含空白日');
+  const grouped=day.stops.some(s=>s.who?.length);
+  if(grouped&&seq.length!==day.stops.length)throw Error('分组日不能增减站点');
+  day.stops.forEach((s,j)=>{
+   if((grouped||s.locked||s.meet||s.at!=null||s.date)&&all[seq[j]-1]!==s)throw Error(s.p.name+' 的固定安排发生变化');
+  });
+  const rest=(day.offset??i)-(i?(days[i-1].offset??i-1):-1)-1;
+  return {rest,transfer:day.transfer||0,entries:seq.map(n=>{
+   const s=all[n-1];
+   return {id:draftId(s.p),minutes:s.minutes,free:s.free||0,who:s.who||[],meet:!!s.meet,lock:s.locked||s.meet?s.arrive:null};
+  })};
+ });
+}
 function deepPlan(days){
  modal('✨ AI 深度规划','deep');
- const pref=preferences();
- const route=[RoamPlan.modes[pref.mode].label+' · '+(strategy().goal||'松弛')+' · 喜欢自然风光、摄影、美食、人文历史与城市漫步',
- ...days.flatMap((day,i)=>day.stops.map(s=>['第'+((day.offset??i)+1)+'天',day.date,RoamPlan.clock(s.arrive),s.p.name.slice(0,60),s.priority===3?'必去':'',s.minutes+'分钟',s.meet?'会合':s.locked||s.at!=null?'固定':'',s.who?.length?'分组':'',s.ride?s.ride.time+'分钟交通':s.leg?s.leg.toFixed(1)+'公里直线':''].filter(Boolean).join(' ')))];
- const key=JSON.stringify([preferenceKey(),route]);
- const show=text=>{add('p','建议仅供参考，不会自动修改行程。');add('p',text,content,'paperNote')};
+ const pref=preferences(),opts=strategy(),date=readDraft().current?.date??opts.date??'';
+ const points=routePoints(),all=days.flatMap(d=>d.stops);
+ if(points.length!==all.length)return add('p','请先处理未排入的地点，或勾选本次要规划的站点。');
+ const fingerprint=()=>JSON.stringify([draftKey(),readDraft().current,preferences(),strategy(),foot,trip?.members?.map(m=>m.id),routePoints().map(p=>[draftId(p),p.ll,p.votes?.map(v=>v.rev)])]);
+ const original=fingerprint();
+ let n=0;
+ const route=[RoamPlan.modes[pref.mode].label+' 每天最多'+RoamPlan.modes[pref.mode].limit+'站 · '+(opts.goal||'松弛')+' · 喜欢自然风光、摄影、美食、人文历史与城市漫步。仅标注预约时刻的站有预约，其余均无预约记录。',
+ ...days.flatMap((day,i)=>day.stops.map(s=>{
+  const area=atlas.find(c=>c.bounds.contains(s.p.ll))?.name||'区域'+(1+all.findIndex(t=>kmBetween(s.p,t.p)<15));
+  const near=all.map((t,k)=>({id:k+1,km:kmBetween(s.p,t.p)})).filter(t=>t.id!==n+1).sort((a,b)=>a.km-b.km).slice(0,2).map(t=>'#'+t.id+'约'+t.km.toFixed(1)+'km').join(' ');
+  return ['#'+(++n),'第'+((day.offset??i)+1)+'天',day.date,area,s.p.name.slice(0,28),'预计'+RoamPlan.clock(s.arrive),s.priority===3?'必去':'',s.minutes+'分钟',near?'直线近邻'+near:'',s.at!=null?'预约时刻'+RoamPlan.clock(s.at):'',s.meet?'会合':'',s.locked||s.at!=null||s.date?'固定':'',s.who?.length?'分组':'',s.free?'留白'+s.free+'分':'',s.open||s.close<1440?'营业'+RoamPlan.clock(s.open)+'至'+RoamPlan.clock(s.close):''].filter(Boolean).join(' ');
+ }))];
+ const key=JSON.stringify([original,route]);
+ const show=data=>{
+  add('p',data.text,content,'paperNote');
+  if(!data.days)return;
+  try{
+   if(original!==fingerprint())throw Error('当前路线已更新，请重新打开规划');
+   const draft={date,groups:proposalGroups(days,data.days)};
+   const result=timingDraft({},draft,points,kmBetween,{...pref,legs:{...opts.legs,...foot}});
+   if(result.issues.length)throw Error('有地点未排入');
+   const changes=[];
+   result.days.forEach((day,i)=>{
+    const old=days[i].stops;
+    const changed=day.stops.length!==old.length||day.stops.some((s,j)=>s.p!==old[j]?.p||s.arrive!==old[j]?.arrive);
+    add('h3','第 '+(day.offset+1)+' 天'+(changed?' · 有调整':''));
+    if(changed){
+     changes.push(i);
+     add('small','原路线 · '+old.map(s=>s.p.name).join(' → '));
+    }
+    for(const s of day.stops)add('p',RoamPlan.clock(s.arrive)+'　'+s.p.name+(s.at!=null?' · 预约':s.meet?' · 会合':s.locked?' · 锁定':''));
+    for(const msg of day.warnings)add('div',msg,content,'concerns');
+   });
+   if(result.days.some(d=>d.warnings.length))throw Error('请先解决以上冲突');
+   if(!changes.length)return add('p','建议与当前路线相同，无需采纳。');
+   add('p','只更新本机个人草案，可撤销。不会覆盖共享行程。');
+   button('一键采纳 AI 方案',()=>{
+    if(original!==fingerprint())return warn('地点或草案有更新，请重新查看。');
+    writeDraft(draft);
+   },content,'green saveDraft');
+  }catch(e){add('div',e.message+'，未修改原行程。',content,'concerns')}
+ };
  if(aiResults.has(key)){add('small','本次页面缓存 · 未再次调用');return show(aiResults.get(key))}
  add('p','仅发送下方行程给 OpenAI，不发送坐标、昵称、笔记或账本。每次最多输出 900 tokens，每位创建者 24 小时最多 3 次，全站 24 小时 5 次、30 天 30 次。');
  add('p',route.join('\n'),content,'paperNote');
@@ -83,6 +151,12 @@ function deepPlan(days){
  });
  if(!trip?.owner)return add('p','付费调用仅向已登录的旅行创建者开放。');
  if(route.length>21||JSON.stringify(route).length>2300)return add('p','请缩短行程，最多 20 站。');
+ const suspicious=points.filter(locationProblem);
+ if(suspicious.length){
+  add('div','位置待核实 · '+suspicious.map(p=>p.name).join('、')+'。请先修正或从本次规划中取消勾选。',content,'concerns');
+  button('修改勾选',pickStops);
+  return;
+ }
  const go=button('确认调用一次 · 消耗额度',async()=>{
   if(pendingAI.has(key))return warn('这份行程正在生成中');
   if(aiResults.has(key)){go.remove();return show(aiResults.get(key))}
@@ -92,8 +166,8 @@ function deepPlan(days){
    const {data,error}=await window.requestRoamAI(route);
    if(session!==generation)return;
    if(error||!data?.text){if(go.isConnected)warn(data?.error||'服务暂不可用，未自动重试。');return}
-   aiResults.set(key,data.text);
-   if(go.isConnected){go.remove();show(data.text)}
+   aiResults.set(key,data);
+   if(go.isConnected){go.remove();show(data)}
   }catch{if(go.isConnected)warn('未收到响应，请先核对用量。')}
   finally{pendingAI.delete(key);go.disabled=false;go.textContent='确认调用一次 · 消耗额度'}
  },content,'green');

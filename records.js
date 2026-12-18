@@ -85,6 +85,23 @@ function movePin(p){
  add('p','仅更新共享地图中的 '+p.name+'，已分享的行程保留原坐标。');
  const f=add('form',''),lat=field(f,'纬度',p.ll[0],'number',true),lng=field(f,'经度',p.ll[1],'number',true);
  for(const el of [lat,lng]){el.max=el===lat?85:180;el.min=-el.max;el.step='any'}
+ const known=catalog.find(q=>q.name===p.name);
+ if(known&&kmBetween(p,known)>2)button('填入同名地标坐标',()=>{lat.value=known.ll[0];lng.value=known.ll[1]},f);
+ const query=field(f,'按店名或地址查找',p.name);
+ const matches=add('div','',f);
+ button('搜索候选位置',async()=>{
+  matches.textContent='正在搜索…';
+  try{
+   const candidates=await placeSearch.lookup(query.value);
+   matches.replaceChildren();
+   if(!candidates.length)matches.textContent='未找到候选位置，请补充城市或地址。';
+   for(const candidate of candidates){
+    button(candidate.name+' · '+candidate.desc,()=>{
+     lat.value=candidate.ll[0];lng.value=candidate.ll[1];warn('已填入候选位置，请核对后再更新。');
+    },matches,'openTrip');
+   }
+  }catch{matches.textContent='搜索暂不可用，请稍后再试。'}
+ },f);
  add('button','更新共享坐标',f,'green').type='submit';
  f.onsubmit=e=>{e.preventDefault();updateRecord('move_pin',{id:p.id,old:p.ll,lat:+lat.value,lng:+lng.value},saved)};
 }
