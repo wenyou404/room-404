@@ -77,6 +77,8 @@ function compareLegs(days){
  const from=pick(form,'出发地',choices,pairs[0]?.[0].id);
  const to=pick(form,'目的地',choices,pairs[0]?.[1].id||items[1].id);
  const link=add('a','去 Apple 地图核对 ↗',form);link.target='_blank';link.rel='noopener noreferrer';
+ const mode=pick(form,'交通工具',['交通方式未填','步行','公交','地铁','火车','出租车','自驾','骑行','轮渡','多种交通'],'交通方式未填');
+ const distance=field(form,'实际里程（公里，可选）','','number');distance.step='any';distance.min='0';
  const fields={};
  for(const [k,title] of Object.entries({time:'总耗时（分钟）',walk:'含步行（分钟）',changes:'换乘次数',fare:'交通费（约定币种）'})){
   const v=fields[k]=field(form,title,'','number',true);v.min=k==='time'?1:0;v.max=k==='fare'?1000000:1440;
@@ -85,6 +87,7 @@ function compareLegs(days){
  function refreshLeg(){
   const point=v=>items.find(p=>p.id===v.value)?.ll.join(',');
   link.href='https://maps.apple.com/?saddr='+point(from)+'&daddr='+point(to)+'&dirflg=r';
+  mode.value=legs[key()]?.mode||"交通方式未填";distance.value=legs[key()]?.distance??"";
   for(const [k,v] of Object.entries(fields))v.value=legs[key()]?.[k]??'';
  }
  from.onchange=to.onchange=refreshLeg;refreshLeg();
@@ -101,6 +104,8 @@ function compareLegs(days){
   e.preventDefault();
   if(from.value===to.value||+fields.walk.value>+fields.time.value)return warn('请核对起终点及步行时间。');
   legs[key()]=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,+v.value]));
+  legs[key()].mode=mode.value;
+  if(distance.value)legs[key()].distance=+distance.value;
   save();
  };
 }

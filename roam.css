@@ -226,3 +226,8 @@ dialog a{justify-content:flex-start;color:#3b7a34;margin:10px 0}
 .pickList label{padding:10px;background:#f3f7ea;border-radius:12px}
 .pickList label:has(:checked){background:#d9f5ba}
 .draftTools .aiPlan{background:#fff0be;color:#765118}
+.between .journeyLeg{display:block;width:fit-content;background:#eef6e7;color:#346340;border-radius:12px;padding:7px 11px;margin:2px 0 5px;line-height:1.5;text-align:left;overflow-wrap:anywhere}
+.journeyLeg strong,.journeyLeg small{display:block}
+.journeyLeg small{font-size:12px;font-weight:500;color:#526952}
+.journeyLeg:hover{background:#dff1d1}
+@media(max-width:760px){.between{padding-left:18px}.journeyLeg strong{font-size:13px}}

@@ -61,6 +61,7 @@ function rules(){
  add('p','上方天数为各节奏建议的游玩天数，星号表示有未安排的地点。天数不足时优先保留有预约和必去地点的组。');
  add('p','按当前筛选出的地点生成个人草案，节奏和出发时间只保存在本机。不会改动共享清单。');
  add('p','优先排有明确预约的地点，再看必去意愿和人数。一天内任意两站相距超过 15 公里就分开排。每天尝试不同插入位置，减少折返。');
+ add('p','点击站间交通卡片可用 Apple 地图核对。没有路网或手填里程时，按直线距离的 1.3 倍粗估绕行里程。交通方式按距离建议，未核实线路或班次。耗时不含留白。');
  add('p','两站间预留悠闲 35、均衡 20、紧凑 10 分钟。另按直线距离估算移动时间，1.2 公里内每公里 16 分钟，更远按 15 分钟加每公里 4 分钟，向上取整到 5 分钟。午间尽量预留 1 小时。');
  add('p','共享地点可填写停留时长（90 分钟或 1.5 小时）、预约时间（14:00）、营业时段（09:00-17:00）。取旅伴填写的最长时长，缺省按类型估算。设置首日后校验预约日期和单独填写的休息日。跨区移动另计，实时班次未知。');
 }
@@ -108,7 +109,8 @@ function drawDay(day,d,color,previous){
  const head=button('第 '+((day.offset??d)+1)+' 天 '+(day.date||''),()=>frame(group),list,'day dayTitle');
  head.style.color=color;
  day.warnings?.forEach(w=>add('div',w,list,'concerns'));
- add('span',group.length+' 站 · '+day.km.toFixed(1)+' km　↗',head);
+ const total=day.stops.reduce((sum,s)=>sum+(s.from?RoamPlan.transport(s).km:0),0);
+ add('span',group.length+' 站'+(day.stops.some(s=>s.approaches)?' · 分组':total?' · 约 '+total.toFixed(1)+' km':'')+'　↗',head);
 }
 function decorateStop(row,stop,color){
  const clock=RoamPlan.clock;
@@ -117,8 +119,23 @@ function decorateStop(row,stop,color){
  row.firstChild.prepend(timing);row.classList.add('scheduled');
  const desc=row.querySelector('.place > span:last-child small');
  desc.textContent=[stop.meet?'全员会合':stop.who?.length?stop.who.map(label).join('、'):null,stop.locked?'锁定':stop.at!=null?'预约':null,stop.minutes+' 分钟',stop.priority===3?'必去':null,stop.p.votes?desc.textContent:null].filter(Boolean).join(' · ');
- if(stop.meal||stop.leg||stop.free){
-  const line=add('div',[stop.leg?stop.leg.toFixed(1)+' km':null,stop.ride?.km!=null?'步行 '+stop.ride.time+' 分钟':stop.ride?stop.ride.time+' 分钟 · 换乘 '+stop.ride.changes+' 次 · '+stop.ride.fare+'（约定币种，手填）':null,stop.meal?'用餐留白 60 分钟':null,stop.free?'自由活动 '+stop.free+' 分钟':null].filter(Boolean).join(' · '),$('list'),'between');
+ const approaches=stop.approaches||(stop.from?[stop]:[]);
+ if(stop.meal||approaches.length||stop.free){
+  const line=add('div','',$('list'),'between');
+  for(const segment of approaches){
+   const {from,ride,leg}=segment;
+   const {mode,km,source,flag,time,routed}=RoamPlan.transport(segment);
+   const link=add('a','',line,'journeyLeg');
+   link.href='https://maps.apple.com/?saddr='+from.ll.join(',')+'&daddr='+stop.p.ll.join(',')+'&dirflg='+flag;
+   link.target='_blank';link.rel='noopener noreferrer';
+   link.title=from.name+' → '+stop.p.name+' · Apple 地图核对';
+   if(stop.approaches)add('small','从 '+from.name+' 出发',link);
+   const distance=km<1?Math.round(km*1000)+' 米':km.toFixed(1)+' 公里';
+   add('strong',(ride?'':'建议')+mode+' · '+(ride&&!routed?'':'约 ')+time+' 分钟 ↗',link);
+   add('small',[source+' '+distance,!routed&&ride?.distance==null?'直线 '+leg.toFixed(1)+' 公里':'',ride&&!routed?'手填 · 换乘 '+ride.changes+' 次 · 费用 '+ride.fare:''].filter(Boolean).join(' · '),link);
+  }
+  if(stop.meal)add('div','用餐留白 60 分钟',line);
+  if(stop.free)add('div','自由活动 '+stop.free+' 分钟',line);
   row.before(line);
  }
  if(trip)button('攻略',()=>guides(stop.p.id),row,'guideLink');

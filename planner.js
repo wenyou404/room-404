@@ -79,7 +79,7 @@ const RoamPlan=(()=>{
     if(s.p.t===3&&arrive>=660&&arrive<=840)lunch=true;
     time=arrive+s.minutes;
     if(time>Math.min(pace.end,s.close))return null;
-    stops.push({...s,arrive,end:time,leg:ride?.km??leg,meal,ride});
+    stops.push({...s,from:prev?.p,arrive,end:time,leg:ride?.km??leg,meal,ride});
    }
    const food=stops.reduce((n,s)=>n+(s.p.t===3&&(s.arrive<660||s.arrive>840)?3:0),0);
    const walk=stops.reduce((n,s)=>n+(s.ride?s.ride.walk/16:s.leg<=1.2?s.leg:0),0);
@@ -186,7 +186,8 @@ const RoamPlan=(()=>{
     });
     const latest=trials.sort((a,b)=>b.arrive-a.arrive||b.leg-a.leg)[0];
     for(const m of who)histories.get(m).push({...e,who:[],lock:latest.arrive});
-    stops.push({...latest,who:e.who||[]});km+=latest.leg;
+    const approaches=[...new Map(trials.filter(t=>t.from).map(t=>[t.from,t])).values()];
+    stops.push({...latest,approaches,who:e.who||[]});km+=latest.leg;
    }
    return {stops,km,end:Math.max(...stops.map(s=>s.end)),warnings:[...new Set(warnings)],transfer:index?group.transfer||0:0};
   }
@@ -217,7 +218,7 @@ const RoamPlan=(()=>{
    if(finish>s.close)warn('超过营业时段');
    if(finish>pace.end)warn('超出当日结束时间');
    end=Math.max(earliest,arrive)+minutes;
-   stops.push({...s,ride,meet:!!entry.meet,jp:entry.jp,minutes,arrive,end:finish,free,leg,meal,locked:entry.lock!=null});
+   stops.push({...s,from:prev?.p,ride,meet:!!entry.meet,jp:entry.jp,minutes,arrive,end:finish,free,leg,meal,locked:entry.lock!=null});
   }
   if(stops.length>pace.limit)warnings.push('超过当前节奏建议的站数');
   return {stops,km,end,transfer,warnings};
@@ -248,6 +249,14 @@ const RoamPlan=(()=>{
   }
   return {entries,original,best};
  }
- return {dateAt,plan,clock,modes,parseTime,suggestions,manualDay,optimizeDay};
+ function transport({leg,ride}){
+  const routed=ride?.km!=null;
+  const mode=routed?'步行':ride?.mode||(ride?'交通方式未填':leg<=1.2?'步行':leg<=5?'公交或地铁':'轨道交通或公交');
+  const km=routed?ride.km:ride?.distance??leg*1.3;
+  const source=routed?'步行路网':ride?.distance!=null?'手填里程':'估算里程';
+  const flag=mode==='步行'?'w':['自驾','出租车'].includes(mode)?'d':'r';
+  return {mode,km,source,flag,time:ride?.time??travel(leg),routed};
+ }
+ return {transport,dateAt,plan,clock,modes,parseTime,suggestions,manualDay,optimizeDay};
 })();
 if(typeof module!=='undefined')module.exports=RoamPlan;
