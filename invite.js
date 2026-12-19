@@ -72,6 +72,8 @@ function showJoinError(msg){
 }
 async function handleInvite(){
  const raw=location.hash;
+ if(raw.startsWith('#reset='))return registration('reset',raw.slice(7));
+ if(raw.startsWith('#register='))return registration('tool',raw.slice(10));
  if(!raw.startsWith('#join='))return;
  const token=raw.slice(6);
  if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(token)){
@@ -87,6 +89,12 @@ async function handleInvite(){
  const duck=add('img','',hero);duck.src='manman.svg';duck.alt='漫漫';
  const text=add('div','',hero);
  add('strong',info.name,text);add('p','已有 '+info.count+' 位旅伴',text);
+ if(!actor||guestMode){
+  const actions=add('div','',content,'flex');
+  button('注册并加入',()=>registration('trip',token),actions,'green');
+  button('已有账号登录',()=>{sheet.close();$('account').click()},actions);
+  add('h3','或以游客身份加入');
+ }
  const form=add('form','');
  let name,index=1;
  if(!actor){
