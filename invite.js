@@ -17,7 +17,10 @@ function guestKey(create){
 function onRoamSession(id,event){
  guestMode=!id&&!!readGuest().actor;
  if(guestMode)actor=readGuest().actor;
- if(event==='INITIAL_SESSION')handleInvite();
+ if(event==='INITIAL_SESSION'){
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',handleInvite,{once:true});
+  else handleInvite();
+ }
 }
 function invitePanel(){
  const panel=add('div','',content,'linkPanel');
